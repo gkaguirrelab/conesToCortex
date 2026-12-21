@@ -4,13 +4,11 @@ Last updated: 2026-12-21
 
 ## State
 
-- Aim 1 procedure runs on all 50 subjects (`processAOSubject`, ~10 s each);
-  outputs in `results/aoMaps/` (`<subject>.mat`, `.png`, `summary.csv`
-  from the 47-subject run before the three mismatched fovea maps were
-  handled, `foveaRegistration.csv`).
-- The three subjects with a differently sized fovea canvas (11002_OS,
-  11015_OD, 11018_OS) are now handled by `loadAOMaps` (see below); they ran
-  individually, not yet as part of a full rerun.
+- Aim 1 procedure runs on all 50 subjects without error
+  (`processAOSubject`, ~10 s each; last full run 2026-12-21 with commit
+  13e8f4c). Outputs in `results/aoMaps/`: `<subject>.mat`, `<subject>.png`,
+  `summary.csv` (per-subject metrics), `overview.png` (all combined
+  profiles, log-log, with power-law fits), `profileFits.csv`.
 
 ## Code (`code/`)
 
@@ -138,6 +136,23 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
   scraps. Its split arms show spikes at 5–8° that the outlier filter
   (2.5× ring median) does not catch.
 
+## Full rerun (50 subjects, current code)
+
+- Combined profiles follow a power law closely: slope median −0.76 (IQR
+  −0.81 to −0.72), RMS residual median 0.025 log10 (fit 0.35–8°).
+- Problems seen in `overview.png` and the per-subject figures:
+  - **Peripheral spikes at arm ends** (beyond ~5–6°): 11101_OD (worst; both
+    confocal and split are noisy and spiky beyond ~3°, RMS 0.136),
+    11092_OS, 11087_OD, 11097_OD, 11018_OS, 11100_OS. The ring-median
+    outlier filter (2.5×) and 0.1° edge trim do not catch them.
+  - **Confocal bump at the edge of the central square** (~2.5°) where the
+    arms begin, e.g. 11099_OD superior and inferior; inside the confocal
+    band (< 3°) so it enters the combined map.
+  - **Low fovea values inside the fovea ridge** at ~0.3°: 11028_OD,
+    11070_OS (and a flat fovea segment in 11065_OS).
+- Fovea ring offset (fovea map's own ring center vs center used): fitted in
+  44 subjects, median 0.066°; largest 11065_OS 0.33°, 11002_OS 0.23°.
+
 ## Next steps
 
 1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
@@ -155,8 +170,10 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
    prior hand-picked overrides).
 3. Edge cases: 11052_OD (no fovea; runs, check figure), 11051 spectacle
    magnification. Canvas mismatch, units and missing confocal are handled.
-4. Rerun all 50 subjects with the current code and review every figure
-   (spikes on peripheral arms, e.g. 11018_OS and 11074_OD confocal).
+4. Decide how to remove peripheral spikes and the 2.5° confocal bump
+   (e.g. a local spatial median filter, which does not assume the power
+   law; or trimming more at arm ends), and whether 11101_OD's periphery is
+   usable at all.
 5. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
 6. Aim 2: polar transform of the combined map and model fit.
