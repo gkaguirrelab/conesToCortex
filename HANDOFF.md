@@ -49,9 +49,13 @@ Aims 2–4 not started. README describes the pipeline for people.
 - Fovea band extends out to the confocal ridge where that is beyond 0.55°.
 - 11018_OS (no confocal): split from 1.5°, 0.55–1.5° left empty.
 - Peripheral spikes: local median filter (user's choice), then a 7° cap.
-- Fovea leaks: general rule (above). The user would accept a hand-tuned
-  exclusion for 11028_OD temporal if no general rule worked; the general
-  rule did, so none is used.
+- Fovea leaks: general rule (above); it handles 11028_OD temporal, so no
+  hand-tuned step is used there.
+- **Standing permission:** general rules come first, but where they miss an
+  obviously poor section of measurement, a hand-tuned per-subject exclusion
+  is acceptable. Keep any such rules in one documented place, each with its
+  reason. Candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump, and
+  (either way) 11088_OD's removed fovea points.
 
 ## Findings
 
