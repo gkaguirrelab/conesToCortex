@@ -4,12 +4,13 @@ Last updated: 2026-12-21
 
 ## State
 
-- Aim 1 procedure written and working on one representative subject
-  (11028_OD: all three sources, matching canvases, cones/deg²).
-  `processAOSubject('11028_OD', outputDir = fullfile(pwd,'results','aoMaps'))`
-  runs in ~10 s and writes `results/aoMaps/11028_OD.mat` and `.png`.
-- Not yet run on other subjects. `loadAOMaps` deliberately errors on the
-  edge cases (fovea canvas mismatch, cones/µm² units).
+- Aim 1 procedure runs on all 50 subjects (`processAOSubject`, ~10 s each);
+  outputs in `results/aoMaps/` (`<subject>.mat`, `.png`, `summary.csv`
+  from the 47-subject run before the three mismatched fovea maps were
+  handled, `foveaRegistration.csv`).
+- The three subjects with a differently sized fovea canvas (11002_OS,
+  11015_OD, 11018_OS) are now handled by `loadAOMaps` (see below); they ran
+  individually, not yet as part of a full rerun.
 
 ## Code (`code/`)
 
@@ -95,6 +96,46 @@ differences. **Chosen: log-log criterion, no scaling, hard edges 0.55° and
 subject's confocal ridge where that lies beyond 0.55° (user, same day), via
 `extendFoveaMask` = the confocal `centerMask`.
 
+## All-subject run (2026-12-21)
+
+- Ring-fit center vs stored `fovea_coords`: median 0.05°, max 0.28°
+  (11065_OS: irregular ring, ridge points scattered; 11098_OS 0.22°;
+  11064_OS 0.18°).
+- **Fovea maps are correctly aligned.** The fovea map's own ring center
+  lies a median 0.065° (IQR 0.044–0.090) from the confocal center, with no
+  systematic direction (median dx, dy ≈ 0). The correlation-based shift
+  check used before was misleading (a third of subjects hit its ±0.2°
+  limit) and has been replaced by this ring-center check
+  (`foveaOffsetDeg`).
+- **Gaps between fovea and confocal data are a coverage problem, not
+  alignment.** The fovea patch is centered a median 0.18° (max 0.64°:
+  11081_OS, 11088_OD) away from the fovea and is only ~±0.5° across;
+  after edge trimming (0.1°) and masking inside the fovea ridge (~0.31°),
+  a median 72% of 5° sectors have a gap > 0.05° before the confocal ridge
+  (~0.53°); 35% of sectors have no fovea data at all.
+- `micronsperdegree`/`axiallength` take only two values across all 50
+  subjects (313.2/25.83 and 318.4/26.26): defaults, not measured axial
+  lengths. Irrelevant for cones/deg² maps; real axial lengths would be
+  needed for anything in mm.
+
+### The three mismatched fovea canvases
+
+Each fovea canvas is the montage canvas enlarged by one factor k (11002_OS
+1.169, 11015_OD 1.2455, 11018_OS 1.229; rows and columns agree to 0.02%),
+top-left corners coinciding, and all three are in cones/µm² (peaks
+0.088–0.107). `loadAOMaps` now resamples the patch onto the montage canvas
+and multiplies by micronsperdegree². Checks: fovea/reference density at
+0.6–0.8° is 1.12 (11002), 0.90 (11015), 1.04 vs split (11018), in line with
+the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
+
+- 11015_OD: fully usable; fovea ring center 0.03° from the montage center.
+- 11002_OS: usable; the fovea map registers and converts, but after
+  cleaning it contributes almost nothing (its ridge lies near the patch
+  edge). Its ring-center offset (0.23°) is unreliable for the same reason.
+- 11018_OS: no confocal. Center from the split ring (looks good). With the
+  current bands nothing fills 0.55–3°, so the combined map has only the
+  fovea scraps and split beyond 3°. Needs a decision.
+
 ## Next steps
 
 1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
@@ -110,9 +151,9 @@ subject's confocal ridge where that lies beyond 0.55° (user, same day), via
 2. Run on all subjects with complete, matching data; review the figures,
    especially center estimates (compare with stored coords and the three
    prior hand-picked overrides).
-3. Edge cases: 11018_OS (no confocal: center from split), 11052_OD (no
-   fovea), fovea canvas mismatch (11002_OS, 11015_OD, 11018_OS), cones/µm²
-   units (11002_OS), 11051 spectacle magnification.
+3. Edge cases: 11018_OS (no confocal: how to fill 0.55–3°), 11052_OD (no
+   fovea), 11051 spectacle magnification. Canvas mismatch and units are
+   handled.
 4. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
 5. Aim 2: polar transform of the combined map and model fit.

@@ -112,7 +112,7 @@ for iter = 1:options.maxIter
         iMax > 1 & iMax < numel(radii);
     if nnz(usable) < options.minRays
         error('findFoveaCenter:tooFewRays', ...
-            'Only %d usable rays around [%g %g]', nnz(usable), center);
+            'Only %d usable rays around [%g %g]', nnz(usable), center(1), center(2));
     end
     % Refine each peak to sub-sample precision with a parabola through the
     % maximum and its neighbors

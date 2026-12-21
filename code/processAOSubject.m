@@ -16,9 +16,11 @@ function out = processAOSubject(subject, options)
 %      Fouriest. The same center is used for all three maps, which aligns
 %      them. With centerMethod = "stored" the stored fovea_coords are used
 %      instead.
-%   3. Check the registration of the foveal map to the confocal map: find
-%      the shift of the foveal map (within ±0.2°) that best correlates its
-%      log density with the confocal map. This is reported, not applied.
+%   3. Check the registration of the foveal map: find the center of the
+%      foveal map's own ring of peak density (findFoveaCenter, rays 0.1 to
+%      0.45°) and report its offset from the center in step 2. This is
+%      reported, not applied; it is NaN when the foveal patch covers too
+%      little of its ring to fit.
 %   4. Resample each map onto a fovea-centered grid in degrees, mirroring
 %      left eyes to pseudo right eyes (resampleMapToDegrees). Polar angle
 %      convention: 0° nasal, 90° superior, 180° temporal, 270° inferior.
@@ -57,9 +59,11 @@ function out = processAOSubject(subject, options)
 %                             center - [col row] used, on the canvas
 %                             centerEstimates - struct of the ring and
 %                                 stored centers, [col row]
-%                             foveaShiftDeg - [x y] shift of the foveal map
-%                                 that best matches the confocal map
-%                                 (canvas axes, x right, y down)
+%                             foveaOffsetDeg - [x y] of the foveal map's
+%                                 ring center minus the center used
+%                                 (canvas axes, x right, y down), degrees
+%                             foveaScale, foveaUnitsConverted - from
+%                                 loadAOMaps
 %                             xDeg, yDeg - grid coordinates
 %                             maps - struct of cleaned maps on the grid
 %                                 (fovea, confocal, split)
@@ -116,9 +120,9 @@ centerEstimates = struct('ring', ringCenter, 'ringSource', refSource, ...
     'storedSplit', maps.storedCenter.split);
 
 % 3. Registration check of the foveal map
-foveaShiftDeg = [NaN NaN];
+foveaOffsetDeg = [NaN NaN];
 if ~isempty(maps.fovea) && ~isempty(maps.confocal)
-    foveaShiftDeg = estimateShift(maps.fovea, maps.confocal, center, ppd);
+    foveaOffsetDeg = foveaRingOffset(maps.fovea, center, ppd);
 end
 
 % 4-5. Resample and clean
@@ -154,7 +158,9 @@ end
 out = struct('subject', subject, 'eye', maps.eye, ...
     'pixelsPerDeg', ppd, 'micronsPerDeg', maps.micronsPerDeg, ...
     'axialLength', maps.axialLength, 'center', center, ...
-    'centerEstimates', centerEstimates, 'foveaShiftDeg', foveaShiftDeg, ...
+    'centerEstimates', centerEstimates, 'foveaOffsetDeg', foveaOffsetDeg, ...
+    'foveaScale', maps.foveaScale, ...
+    'foveaUnitsConverted', maps.foveaUnitsConverted, ...
     'xDeg', xDeg, 'yDeg', yDeg, 'maps', gridMaps, 'cleanInfo', cleanInfo, ...
     'combined', combined, 'sourceMap', sourceMap, 'options', options, ...
     'files', maps.files);
@@ -180,35 +186,17 @@ end
 
 %% Local functions
 
-function shiftDeg = estimateShift(moving, fixed, center, ppd)
-% Shift of the moving map (canvas x right, y down; degrees) that maximizes
-% the correlation of log density with the fixed map, searched over ±0.2°
-% around the fovea on a 0.01° grid.
-step = 0.01;
-[A, x] = resampleMapToDegrees(moving, center, ppd, 'OD', stepDeg = step, maxEccDeg = 1.2);
-B = resampleMapToDegrees(fixed, center, ppd, 'OD', stepDeg = step, maxEccDeg = 1.2);
-A = log(A); B = log(B);
-maxShift = round(0.2 / step);
-best = -Inf;
-shiftDeg = [NaN NaN];
-n = numel(x);
-for dx = -maxShift:maxShift
-    for dy = -maxShift:maxShift
-        % Shift A by (dx, dy) grid steps: canvas x right = +col, canvas y
-        % down = +row (the grid has superior at the top, as the canvas)
-        rA = max(1, 1-dy) : min(n, n-dy);
-        cA = max(1, 1-dx) : min(n, n-dx);
-        a = A(rA, cA);
-        b = B(rA + dy, cA + dx);
-        ok = ~isnan(a) & ~isnan(b);
-        if nnz(ok) < 100
-            continue
-        end
-        r = corr(a(ok), b(ok));
-        if r > best
-            best = r;
-            shiftDeg = [dx dy] * step;
-        end
+function offsetDeg = foveaRingOffset(foveaMap, center, ppd)
+% Offset of the foveal map's own ring center from the center used, in
+% degrees (canvas x right, y down). NaN if the ring cannot be fit.
+offsetDeg = [NaN NaN];
+try
+    c = findFoveaCenter(foveaMap, center, ppd, minRadiusDeg = 0.1, ...
+        maxRadiusDeg = 0.45, minRays = 8);
+    offsetDeg = (c - center) / ppd;
+catch err
+    if ~strcmp(err.identifier, 'findFoveaCenter:tooFewRays')
+        rethrow(err);
     end
 end
 end
@@ -218,8 +206,8 @@ function fig = diagnosticFigure(out, maps, ringDiag, visible)
 % maps near the fovea, the combined map, and four meridian profiles.
 fig = figure('Visible', visible, 'Position', [50 50 1700 820], 'Color', 'w');
 tl = tiledlayout(fig, 2, 4, 'TileSpacing', 'compact');
-title(tl, sprintf('%s   ppd %.1f   µm/deg %.1f   fovea-map shift [%.3f %.3f]°', ...
-    out.subject, out.pixelsPerDeg, out.micronsPerDeg, out.foveaShiftDeg), ...
+title(tl, sprintf('%s   ppd %.1f   µm/deg %.1f   fovea ring offset [%.3f %.3f]°', ...
+    out.subject, out.pixelsPerDeg, out.micronsPerDeg, out.foveaOffsetDeg), ...
     'Interpreter', 'none');
 ppd = out.pixelsPerDeg;
 x = out.xDeg; y = out.yDeg;
@@ -299,7 +287,8 @@ for mm = 1:4
         vals = M(sel);
         ok = ~isnan(bin);
         prof = accumarray(bin(ok), vals(ok), [numel(mid) 1], @median, NaN);
-        plot(ax, mid, prof, '-', 'Color', colors(ss,:), 'LineWidth', 1.5);
+        plot(ax, mid, prof, '-', 'Color', colors(ss,:), 'LineWidth', 1.5, ...
+            'DisplayName', srcNames(ss));
     end
     o = out.options;
     xregion(ax, o.foveaMaxDeg + [-1 1]*max(o.foveaBlendDeg, 0.005), 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
@@ -307,14 +296,14 @@ for mm = 1:4
     Mc = out.combined; selC = inWedge & ~isnan(Mc);
     binC = discretize(ecc(selC), edges); valsC = Mc(selC); okC = ~isnan(binC);
     plot(ax, mid, accumarray(binC(okC), valsC(okC), [numel(mid) 1], @median, NaN), ...
-        'k:', 'LineWidth', 1.5);
+        'k:', 'LineWidth', 1.5, 'DisplayName', 'combined');
     set(ax, 'YScale', 'log', 'XScale', 'log');
     xlim(ax, [0.2 max(x)]); ylim(ax, [500 20000]);
     grid(ax, 'on');
     xlabel(ax, 'eccentricity (deg)'); ylabel(ax, 'cones/deg^2');
     title(ax, merNames(mm) + " ±15°");
     if mm == 1
-        legend(ax, [srcNames "combined"], 'Location', 'southwest');
+        legend(ax, 'Location', 'southwest');
     end
 end
 end

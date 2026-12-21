@@ -18,11 +18,19 @@ function maps = loadAOMaps(subject, options)
 %   where there is no estimate (zeros in the foveal map, which mark the
 %   area outside the foveal patch, are set to NaN).
 %
-%   The function checks that the three maps share one canvas and one
-%   pixels-per-degree value and that the foveal map is in cones/deg².
-%   Subjects that fail these checks (different canvas size, apparent
-%   cones/µm² units) raise an error for now; they will be handled once the
-%   procedure is settled on a representative subject.
+%   The function checks that the confocal and split maps share one canvas
+%   and one pixels-per-degree value.
+%
+%   For most subjects the foveal map is on the same canvas, in cones/deg².
+%   For some (11002_OS, 11015_OD, 11018_OS) the foveal canvas is the
+%   montage canvas uniformly enlarged by a factor k (rows and columns agree
+%   to <0.1%; top-left corners coincide), and the values are in cones/µm².
+%   Such a map is resampled onto the montage canvas (a foveal-canvas pixel
+%   at [c r] lies at [(c-0.5)/k+0.5, (r-0.5)/k+0.5] on the montage) and
+%   converted to cones/deg² by multiplying by micronsperdegree². This
+%   registration was checked by the foveal map's ring of peak density,
+%   whose center lands within 0.03-0.2° of the montage center. Any other
+%   mismatch raises an error.
 %
 % Inputs:
 %   subject               - Char or string. Subject folder name, e.g.
@@ -45,7 +53,12 @@ function maps = loadAOMaps(subject, options)
 %                                 coordinates stored in the confocal and
 %                                 split result files
 %                             foveaBox - imbox of the foveal patch
-%                                 [col row width height]
+%                                 [col row width height], on the montage
+%                                 canvas
+%                             foveaScale - k, the foveal canvas size over
+%                                 the montage canvas size (1 if they match)
+%                             foveaUnitsConverted - true if the foveal map
+%                                 was converted from cones/µm²
 %                             pixelsPerDeg, micronsPerDeg, axialLength
 %                             canvasSize - [rows cols]
 %                             files - struct of source file paths
@@ -116,26 +129,47 @@ maps.canvasSize = size(ref.density_map);
 % only that plane when the file format allows it.
 maps.fovea = [];
 maps.foveaBox = [];
+maps.foveaScale = NaN;
+maps.foveaUnitsConverted = false;
 if row.hasFovea
     mf = matfile(row.fovea);
     densimSize = size(mf, 'densim');
-    if ~isequal(densimSize(1:2), maps.canvasSize)
+    box = double(mf.imbox);
+    k = densimSize(1:2) ./ maps.canvasSize;
+    if abs(k(1) - k(2)) > 1e-3 * mean(k)
         error('loadAOMaps:foveaCanvas', ...
-            ['Subject %s: fovea canvas %s differs from the %s canvas %s. ' ...
-            'Registration of mismatched fovea maps is not yet implemented.'], ...
-            subject, mat2str(densimSize(1:2)), ref.source, mat2str(maps.canvasSize));
+            ['Subject %s: fovea canvas %s is not a uniform scaling of the ' ...
+            '%s canvas %s'], subject, mat2str(densimSize(1:2)), ...
+            ref.source, mat2str(maps.canvasSize));
     end
-    D = mf.densim(:,:,1);
-    D = double(D);
+    k = mean(k);
+    if abs(k - 1) < 1e-6
+        D = double(mf.densim(:,:,1));
+    else
+        % Read only the patch, then resample it onto the montage canvas
+        rows = box(2) : min(densimSize(1), box(2) + box(4));
+        cols = box(1) : min(densimSize(2), box(1) + box(3));
+        patch = double(mf.densim(rows, cols, 1));
+        patch(~isfinite(patch) | patch <= 0) = NaN;
+        toMontage = @(x) (x - 0.5) / k + 0.5;
+        mRows = ceil(toMontage(rows(1))) : floor(toMontage(rows(end)));
+        mCols = ceil(toMontage(cols(1))) : floor(toMontage(cols(end)));
+        [Cq, Rq] = meshgrid((mCols - 0.5) * k + 0.5, (mRows - 0.5) * k + 0.5);
+        D = nan(maps.canvasSize);
+        D(mRows, mCols) = interp2(cols, rows, patch, Cq, Rq, 'linear', NaN);
+        box = [mCols(1), mRows(1), numel(mCols) - 1, numel(mRows) - 1];
+    end
     D(~isfinite(D) | D <= 0) = NaN;
-    peak = max(D(:));
-    if peak < 1
-        error('loadAOMaps:foveaUnits', ...
-            ['Subject %s: fovea map peaks at %g, which looks like ' ...
-            'cones/µm² rather than cones/deg². Not yet handled.'], subject, peak);
+    unitsConverted = false;
+    if max(D(:)) < 1
+        % cones/µm² -> cones/deg²
+        D = D * maps.micronsPerDeg^2;
+        unitsConverted = true;
     end
     maps.fovea = D;
-    maps.foveaBox = double(mf.imbox);
+    maps.foveaBox = box;
+    maps.foveaScale = k;
+    maps.foveaUnitsConverted = unitsConverted;
 end
 
 end
