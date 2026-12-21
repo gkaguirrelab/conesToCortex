@@ -9,7 +9,8 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
 - `runAOAllSubjects()` processes everyone (~10 s each, ~9 min total) into
   `results/aoMaps/`: `<subject>.mat` and `.png`, `summary.csv`.
 - `plotAOProfileOverview()` → `overview.png`, `profileFits.csv`;
-  `summarizeFoveaJunction()` → `foveaJunction.csv`.
+  `summarizeFoveaJunction()` → `foveaJunction.csv`;
+  `summarizeFoveaQuality()` → `foveaQuality.csv`.
 - Last full run: 2026-12-21, after commit "Drop fovea values below those
   farther out". 50/50 subjects OK. Combined profiles follow a power law
   closely: slope median −0.77 (IQR −0.82 to −0.72), RMS residual median
@@ -54,8 +55,8 @@ Aims 2–4 not started. README describes the pipeline for people.
 - **Standing permission:** general rules come first, but where they miss an
   obviously poor section of measurement, a hand-tuned per-subject exclusion
   is acceptable. Keep any such rules in one documented place, each with its
-  reason. Candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump, and
-  (either way) 11088_OD's removed fovea points.
+  reason. Candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump,
+  11088_OD whole fovea map (recommended), 11065_OS fovea map (ambiguous).
 
 ## Findings
 
@@ -79,9 +80,45 @@ Aims 2–4 not started. README describes the pipeline for people.
   lengths. Irrelevant for cones/deg²; needed for anything in mm.
 - Fovea-leak rule removed 491 of ~21,200 fovea points (2.3%): mostly
   11028_OD (91, temporal values inside the ridge, correctly removed) and
-  11088_OD (138 of 166; its patch lies superior, ~0.4–1.0°, far off the
-  fovea). Whether 11088_OD's removals are legitimate is not yet checked:
-  this matters given the aim of keeping usable measurements.
+  11088_OD (see below).
+
+## Fovea-map quality screen (2026-12-21)
+
+`summarizeFoveaQuality()` → `foveaQuality.csv` (patch placement from
+`imbox`, fovea ring offset and ridge, slope, agreement with confocal).
+Raw-map figures were checked for the flagged subjects. Typical values:
+patch ~1.03° square, centred 0.18° off the fovea, fovea centre 0.31° from
+the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
+1.03–1.11).
+
+1. **Fovea map inconsistent with the montage, probably wrong region or
+   misregistered (exclude):** 11088_OD. The fovea centre lies outside
+   the patch (0.08° below its edge). The patch has its own low "pit"
+   (~3,000–4,000) at ~0.65° superior, where confocal shows no hole, and
+   reads 1.5–1.6× confocal elsewhere; its ring cannot be fit. The leak
+   rule removed the pit (147 of 639 grid points) and kept the high
+   values, so neither part is trustworthy. Confocal covers this subject
+   well from 0.51°.
+2. **Ambiguous:** 11065_OS. Small patch (0.72°), fovea centre 0.08° from
+   its edge, the fovea map's pit lies 0.33° from the centre used, and it
+   reads 1.54× confocal. This subject's confocal ring is also irregular
+   (centre 0.28° from stored), so either map could be off.
+3. **Patch placed off the fovea, but registered and consistent
+   (keep; coverage only):** 11081_OS (centre at the patch corner),
+   11094_OD, 11060_OS (centre ≤ 0.09° from an edge).
+4. **Different output: no central pit, smooth peak at the centre:**
+   11067_OD, 11075_OS, 11084_OD, 11086_OD (11095_OD partly). Ridge
+   finding fails or is unstable; 11075_OS reads ~1.27× confocal. Possibly
+   a different setting in the fovea pass; plausible data, but the inner
+   masking treats them like the others.
+5. **Saved on a scaled canvas in cones/µm² (corrected in loadAOMaps):**
+   11002_OS, 11015_OD, 11018_OS. 11015_OD reads lowest of all relative to
+   confocal (0.83–0.89×).
+6. **Registered, but well above confocal where both exist (weaker
+   evidence; confocal may underestimate near its own ridge):** 11087_OD
+   1.65×, 11028_OD 1.41× (also a large low region, 28% removed),
+   11043_OD 1.29×, 11062_OS 1.27×.
+7. Missing: 11052_OD.
 
 ## Known issues by subject
 
