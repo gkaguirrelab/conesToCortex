@@ -23,7 +23,12 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %
 %   The fovea and confocal maps have already had the unreliable center
 %   (inside the ridge of peak density) removed by cleanDensityMap, so each
-%   band starts no closer than that ridge. If fillGaps is true, a grid
+%   band starts no closer than that ridge. Where a subject's confocal
+%   ridge lies beyond foveaMaxDeg, this would leave a gap between the fovea
+%   and confocal bands. extendFoveaMask (normally the centerMask returned
+%   by cleanDensityMap for the confocal map) marks the points inside the
+%   confocal ridge; there the fovea map is used whatever the eccentricity,
+%   so the fovea band runs out to the confocal ridge. If fillGaps is true, a grid
 %   point that still has no value takes the value of the next source
 %   outward that has one (fovea -> confocal -> split), then inward.
 %
@@ -52,6 +57,9 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %                           cross-fade, degrees.
 %   splitBlendDeg         - Scalar. Half-width of the confocal/split
 %                           cross-fade, degrees.
+%   extendFoveaMask       - Logical matrix on the grid, or [] (default).
+%                           Points where the fovea map is used even beyond
+%                           foveaMaxDeg, e.g. inside the confocal ridge.
 %   fillGaps              - Logical. Fill points that have no value with
 %                           another source.
 %
@@ -76,6 +84,7 @@ arguments
     options.splitMinDeg (1,1) double {mustBeNonnegative} = 3
     options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0
     options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0
+    options.extendFoveaMask logical = logical([])
     options.fillGaps (1,1) logical = false
 end
 
@@ -102,6 +111,19 @@ end
 wF = rampWeight(ecc, options.foveaMaxDeg, options.foveaBlendDeg);
 wS = rampWeight(ecc, options.splitMinDeg, options.splitBlendDeg);
 W = cat(3, 1 - wF, wF .* (1 - wS), wS);
+
+% Extend the fovea band out to the confocal ridge
+if ~isempty(options.extendFoveaMask)
+    if ~isequal(size(options.extendFoveaMask), gridSize)
+        error('combineAOMaps:maskSize', 'extendFoveaMask must match the grid');
+    end
+    ext = options.extendFoveaMask & ecc < options.splitMinDeg;
+    for ss = 1:3
+        layer = W(:,:,ss);
+        layer(ext) = double(ss == 1);
+        W(:,:,ss) = layer;
+    end
+end
 
 % Weighted mean over the sources that have a value, so that where one of
 % two blended sources is missing the other is used alone

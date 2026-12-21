@@ -21,7 +21,7 @@ Last updated: 2026-12-21
 | `findFoveaCenter` | Center of the ring of peak density by circle fit to per-ray maxima |
 | `resampleMapToDegrees` | Block-average + interpolate onto a fovea-centred degree grid; mirrors OS |
 | `cleanDensityMap` | Trim edges, ring-median outlier filter, mask inside density ridge |
-| `combineAOMaps` | Hard eccentricity bands: fovea < 0.55°, confocal 0.55–3°, split ≥ 3°; no rescaling |
+| `combineAOMaps` | Hard eccentricity bands: fovea < 0.55° (extended out to the confocal ridge where that is farther), confocal 0.55–3°, split ≥ 3°; no rescaling |
 | `processAOSubject` | Runs all of the above for one subject; diagnostic figure |
 
 Grid: 0.025° spacing, ±12°, rows superior→inferior, columns temporal→nasal,
@@ -91,7 +91,9 @@ The data are much closer to a power law than an exponential. Scaling
 improves the fit only by using split from 1.2°, where it undercounts, and
 raising it 25%; per-subject scaling could absorb real individual
 differences. **Chosen: log-log criterion, no scaling, hard edges 0.55° and
-3°, the same for every subject.**
+3°, the same for every subject.** The fovea band also extends out to the
+subject's confocal ridge where that lies beyond 0.55° (user, same day), via
+`extendFoveaMask` = the confocal `centerMask`.
 
 ## Next steps
 
@@ -100,8 +102,11 @@ differences. **Chosen: log-log criterion, no scaling, hard edges 0.55° and
    combined map. Consider rejecting fovea values that fall below the
    confocal value at the same point, or a stricter ridge criterion. When a
    subject's confocal ridge lies beyond 0.55° (e.g. 11028_OD, 0.73°) the
-   combined map has a gap there; consider extending the fovea band out to
-   the confocal ridge (ask the user).
+   fovea band now extends to the ridge, but on 11028_OD a 0.1–0.4° gap
+   remains at most angles because the fovea patch (~±0.5°, then trimmed
+   0.1° at its edges and masked inside its own ridge) has no data out to
+   the confocal ridge (~0.73°). Not trimming the fovea patch edges would
+   recover ~0.1°; check how many subjects have such gaps.
 2. Run on all subjects with complete, matching data; review the figures,
    especially center estimates (compare with stored coords and the three
    prior hand-picked overrides).

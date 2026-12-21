@@ -25,7 +25,9 @@ function out = processAOSubject(subject, options)
 %   5. Clean each map: remove outliers, and for the confocal and foveal
 %      maps remove the unreliable center inside the ridge of peak density
 %      (cleanDensityMap).
-%   6. Combine the maps by eccentricity band (combineAOMaps).
+%   6. Combine the maps by eccentricity band (combineAOMaps). The fovea
+%      band is extended out to the confocal ridge wherever that lies
+%      beyond foveaMaxDeg, so no gap is left between the two.
 %
 %   If outputDir is given, the result is saved there as <subject>.mat with
 %   a diagnostic figure <subject>.png.
@@ -137,10 +139,17 @@ for src = sources
 end
 
 % 6. Combine
+% The fovea band runs out to the confocal ridge where that lies beyond
+% foveaMaxDeg
+extendMask = logical([]);
+if ~isempty(gridMaps.confocal)
+    extendMask = cleanInfo.confocal.centerMask;
+end
 [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, ...
     foveaMaxDeg = options.foveaMaxDeg, splitMinDeg = options.splitMinDeg, ...
     foveaBlendDeg = options.foveaBlendDeg, ...
-    splitBlendDeg = options.splitBlendDeg, fillGaps = options.fillGaps);
+    splitBlendDeg = options.splitBlendDeg, ...
+    extendFoveaMask = extendMask, fillGaps = options.fillGaps);
 
 out = struct('subject', subject, 'eye', maps.eye, ...
     'pixelsPerDeg', ppd, 'micronsPerDeg', maps.micronsPerDeg, ...
