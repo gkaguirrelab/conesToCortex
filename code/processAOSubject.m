@@ -63,8 +63,8 @@ function out = processAOSubject(subject, options)
 %                           for the foveal map only.
 %   combinedMaxEccDeg     - Scalar. Passed to combineAOMaps as maxEccDeg.
 %   showFigure            - Logical. Make the diagnostic figure visible.
-%   applyExclusions       - Logical. Drop the source maps listed for this
-%                           subject in aoExclusions.
+%   applyExclusions       - Logical. Drop the source maps or regions
+%                           listed for this subject in aoExclusions.
 %
 % Outputs:
 %   out                   - Struct with fields:
@@ -72,8 +72,8 @@ function out = processAOSubject(subject, options)
 %                             1/scaling), micronsPerDeg and axialLength
 %                             (the subject's own, from the lookup table),
 %                             sessionPixelsPerDeg, lutId
-%                             excluded - string array of sources dropped
-%                                 by aoExclusions
+%                             excluded - table of the aoExclusions
+%                                 entries applied (source and region)
 %                             center - [col row] used, on the canvas
 %                             centerEstimates - struct of the ring and
 %                                 stored centers, [col row]
@@ -122,15 +122,19 @@ subject = string(subject);
 maps = loadAOMaps(subject, dataRoot = options.dataRoot);
 ppd = maps.pixelsPerDeg;
 
-% Hand-tuned exclusions (aoExclusions): a dropped map is treated as absent
-excluded = strings(0, 1);
-if options.applyExclusions
-    excl = aoExclusions(subject);
-    for jj = 1:height(excl)
-        maps.(excl.source(jj)) = [];
-        excluded(end+1, 1) = excl.source(jj); %#ok<AGROW>
-    end
+% Hand-tuned exclusions (aoExclusions). A whole-map entry drops the map,
+% which is then treated as absent; a region entry is applied on the grid,
+% before cleaning.
+excl = aoExclusions(subject);
+if ~options.applyExclusions
+    excl = excl([], :);
 end
+isWhole = excl.eccMinDeg <= 0 & isinf(excl.eccMaxDeg) & ...
+    excl.angleMinDeg <= 0 & excl.angleMaxDeg >= 360;
+for jj = find(isWhole)'
+    maps.(excl.source(jj)) = [];
+end
+excluded = excl(:, {'source','eccMinDeg','eccMaxDeg','angleMinDeg','angleMaxDeg'});
 
 % 2. Foveal center
 if ~isempty(maps.confocal)
@@ -172,6 +176,7 @@ for src = ["confocal","split","fovea"]
     end
     [G, xDeg, yDeg] = resampleMapToDegrees(maps.(src), center, ppd, ...
         maps.eye, stepDeg = options.stepDeg, maxEccDeg = options.maxEccDeg);
+    G(exclusionMask(excl(excl.source == src & ~isWhole, :), xDeg, yDeg)) = NaN;
     [gridMaps.(src), cleanInfo.(src)] = cleanDensityMap(G, xDeg, yDeg, ...
         outlierFactor = options.outlierFactor, ...
         localFactor = options.localFactor, ...
@@ -357,5 +362,24 @@ for mm = 1:4
     if mm == 1
         legend(ax, 'Location', 'southwest');
     end
+end
+end
+
+
+function mask = exclusionMask(excl, xDeg, yDeg)
+% Grid points inside any of the excluded regions (0° nasal, 90° superior)
+[X, Y] = meshgrid(xDeg, yDeg);
+E = hypot(X, Y);
+P = mod(atan2d(Y, X), 360);
+mask = false(size(X));
+for jj = 1:height(excl)
+    a0 = excl.angleMinDeg(jj);
+    a1 = excl.angleMaxDeg(jj);
+    if a0 <= a1
+        inAngle = P >= a0 & P <= a1;
+    else
+        inAngle = P >= a0 | P <= a1;
+    end
+    mask = mask | (inAngle & E >= excl.eccMinDeg(jj) & E <= excl.eccMaxDeg(jj));
 end
 end

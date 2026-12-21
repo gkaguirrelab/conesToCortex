@@ -55,11 +55,14 @@ Aims 2–4 not started. README describes the pipeline for people.
 - **Standing permission:** general rules come first, but where they miss an
   obviously poor section of measurement, a hand-tuned per-subject exclusion
   is acceptable. Keep any such rules in one documented place, each with its
-  reason. These live in `aoExclusions.m`; `processAOSubject` applies them
-  (`applyExclusions = false` to skip). Current: 11088_OD fovea map. Still
-  candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump, 11065_OS
-  fovea map (ambiguous). Region-level exclusions would need the function
-  extended (it drops whole source maps only).
+  reason. These live in `aoExclusions.m`: source + eccentricity range +
+  polar-angle range (pseudo-OD grid, 0° nasal, 90° superior; wraps if
+  min > max). Whole-map entries drop the map; region entries are applied
+  on the grid before cleaning. `processAOSubject` applies them
+  (`applyExclusions = false` to skip). Current: 11088_OD fovea map;
+  11101_OD split inferior (240–300°) beyond 3.5°; 11101_OD split nasal
+  (330–30°) beyond 6°. Still candidates: 11099_OD ~2.5° confocal bump,
+  11065_OS fovea map (ambiguous).
 
 ## Findings
 
@@ -156,11 +159,13 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
   confocal power law (was 0.83×) and 1.00× confocal where both exist (was
   0.89×); 11018_OS 1.09× split (was 0.98×). 11101_OD RMS 0.065 → 0.083:
   more of its noisy periphery now falls inside the 7° cap (worst point
-  6.2°), which strengthens the case for excluding that region.
+  6.2°); those regions are now excluded (RMS 0.023).
 
 ## Known issues by subject
 
-- 11101_OD: noisy periphery in both confocal and split (RMS 0.065, worst).
+- 11101_OD: noisy split periphery; two regions excluded (see Decisions).
+  RMS 0.083 → 0.023, slope −0.69 → −0.76. Its confocal arms beyond 3° are
+  also noisy but are not used (split is used there).
 - 11099_OD: confocal bump at ~2.5–2.7° at the edge of the central square of
   the montage (within the confocal band). The prior code hand-picked this
   subject's center.
