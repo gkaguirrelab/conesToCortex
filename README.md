@@ -42,8 +42,11 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
 - 50 subjects; 11018_OS lacks the peripheral confocal result and 11052_OD
   lacks the fovea map.
 - Peripheral results contain `density_map` (cones/deg²) on the montage
-  canvas, with `foveamask`, `fovea_coords`, `pixelsperdegree`,
-  `micronsperdegree` and `axiallength`.
+  canvas, with `foveamask`, `fovea_coords` and `scaling` (deg/px; the
+  canvas is at 1/`scaling` = 647 px/deg). `lut` holds each session's
+  measured axial length and pixels per degree. The stored
+  `pixelsperdegree`, `micronsperdegree` and `axiallength` come from the
+  last row of `lut`, not the subject, and are not used.
 - Fovea results contain `densim`, a density map on the full canvas that is
   non-zero only in the foveal patch. Units and canvas size differ for at
   least one subject (see `HANDOFF.md`).

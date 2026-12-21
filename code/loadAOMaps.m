@@ -21,13 +21,25 @@ function maps = loadAOMaps(subject, options)
 %   The function checks that the confocal and split maps share one canvas
 %   and one pixels-per-degree value.
 %
+%   Scale. Fouriest rescaled each subject's images by their own session's
+%   pixels per degree (from its lookup table, `lut`) to a common scale,
+%   `scaling` deg/px, and computed density_map in cones/deg² at that
+%   scale. The canvas therefore has 1/scaling pixels per degree, which is
+%   what pixelsPerDeg returns. The result files' own `pixelsperdegree`,
+%   `micronsperdegree` and `axiallength` are copied from the last row of
+%   `lut`, not from the subject, and are not used. The subject's measured
+%   axial length is read from their own row of `lut` (matched on the
+%   session id in `prefix`), and micronsPerDeg = 291 * axialLength / 24,
+%   the relation Fouriest uses.
+%
 %   For most subjects the foveal map is on the same canvas, in cones/deg².
 %   For some (11002_OS, 11015_OD, 11018_OS) the foveal canvas is the
 %   montage canvas uniformly enlarged by a factor k (rows and columns agree
 %   to <0.1%; top-left corners coincide), and the values are in cones/µm².
 %   Such a map is resampled onto the montage canvas (a foveal-canvas pixel
 %   at [c r] lies at [(c-0.5)/k+0.5, (r-0.5)/k+0.5] on the montage) and
-%   converted to cones/deg² by multiplying by micronsperdegree². This
+%   converted to cones/deg² by multiplying by micronsPerDeg² (the
+%   subject's own). This
 %   registration was checked by the foveal map's ring of peak density,
 %   whose center lands within 0.03-0.2° of the montage center. Any other
 %   mismatch raises an error.
@@ -59,7 +71,12 @@ function maps = loadAOMaps(subject, options)
 %                                 the montage canvas size (1 if they match)
 %                             foveaUnitsConverted - true if the foveal map
 %                                 was converted from cones/µm²
-%                             pixelsPerDeg, micronsPerDeg, axialLength
+%                             pixelsPerDeg - canvas scale, 1/scaling
+%                             axialLength - mm, the subject's row of lut
+%                             micronsPerDeg - 291 * axialLength / 24
+%                             sessionPixelsPerDeg - the subject's session
+%                                 ppd from lut (before rescaling)
+%                             lutId - the matched lut session id
 %                             canvasSize - [rows cols]
 %                             files - struct of source file paths
 %
@@ -95,7 +112,7 @@ maps.storedCenter = struct('confocal', [], 'split', []);
 
 % Peripheral maps
 periphVars = {'density_map','foveamask','fovea_coords', ...
-    'pixelsperdegree','micronsperdegree','axiallength'};
+    'scaling','lut','prefix'};
 ref = [];
 present = struct('confocal', row.hasConfocal, 'split', row.hasSplit);
 for src = ["confocal","split"]
@@ -120,9 +137,10 @@ if isempty(ref)
 end
 
 maps.foveamask = logical(~ref.foveamask);
-maps.pixelsPerDeg = double(ref.pixelsperdegree);
-maps.micronsPerDeg = double(ref.micronsperdegree);
-maps.axialLength = double(ref.axiallength);
+maps.pixelsPerDeg = 1 / double(ref.scaling);
+[maps.axialLength, maps.sessionPixelsPerDeg, maps.lutId] = ...
+    ownLutRow(subject, ref.lut, ref.prefix);
+maps.micronsPerDeg = 291 * maps.axialLength / 24;
 maps.canvasSize = size(ref.density_map);
 
 % Foveal map. densim may hold up to 4 planes; only plane 1 has data. Read
@@ -184,9 +202,25 @@ if ~isequal(size(S.density_map), size(ref.density_map))
         'Subject %s: %s canvas %s differs from %s canvas %s', subject, src, ...
         mat2str(size(S.density_map)), ref.source, mat2str(size(ref.density_map)));
 end
-if abs(S.pixelsperdegree - ref.pixelsperdegree) > 1e-6 * ref.pixelsperdegree
+if abs(S.scaling - ref.scaling) > 1e-6 * ref.scaling
     error('loadAOMaps:scaleMismatch', ...
-        'Subject %s: %s pixelsperdegree %g differs from %s %g', subject, src, ...
-        S.pixelsperdegree, ref.source, ref.pixelsperdegree);
+        'Subject %s: %s scaling %g differs from %s %g', subject, src, ...
+        S.scaling, ref.source, ref.scaling);
 end
+end
+
+
+function [axialLength, sessionPPD, id] = ownLutRow(subject, lut, prefix)
+% Find the subject's own row of the Fouriest lookup table
+ids = string(lut{1}(:));
+id = string(regexp(char(prefix), '\d{5}_\d+_O[DS]', 'match', 'once'));
+k = find(ids == id);
+if numel(k) ~= 1 || ~endsWith(id, extractAfter(subject, "_"))
+    error('loadAOMaps:lutRow', ...
+        'Subject %s: no unique lookup-table row for session "%s"', subject, id);
+end
+al = lut{2};
+ppd = lut{3};
+axialLength = double(al(k));
+sessionPPD = double(ppd(k));
 end

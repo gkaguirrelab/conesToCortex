@@ -22,7 +22,7 @@ Aims 2–4 not started. README describes the pipeline for people.
 
 | Step | Function | What it does |
 |---|---|---|
-| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × micronsperdegree² → cones/deg² (but see Scale fields: stored micronsperdegree is not the subject's). |
+| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × the subject's own µm/deg² → cones/deg². Canvas scale 1/`scaling` (647.0 px/deg); axial length from the subject's `lut` row (see Scale fields). |
 | Center | `findFoveaCenter` | Circle fit to the per-ray maxima of the ring of peak density in the confocal map (split if none), from the stored `fovea_coords`. One center for all three maps. |
 | Check | (in `processAOSubject`) | `foveaOffsetDeg`: the fovea map's own ring center minus the center used. Reported only. |
 | Grid | `resampleMapToDegrees` | Block-average + interpolate to a 0.025° grid, ±12°, fovea-centred; OS mirrored. Rows superior→inferior, columns temporal→nasal; polar angle 0° nasal, 90° superior. |
@@ -138,9 +138,12 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
   the LUT's **last row** (11002_OS: 25.83/313.19/642.7, or 11102_OD:
   26.26/318.40/642.3, depending on LUT length): a loop leftover, not the
   subject's values. `micronsperdegree` = 291 × AL / 24.
-- Consequences for this code (not yet fixed):
-  - `processAOSubject` uses the stored `pixelsperdegree` (642.7/642.3)
-    where the canvas is at 1/`scaling` = 647.0 px/deg: eccentricities are
+- Consequences for this code (fixed 2026-12-21 in `loadAOMaps`: canvas
+  scale = 1/`scaling`; axial length from the subject's own `lut` row;
+  micronsPerDeg = 291 × AL / 24; outputs also carry sessionPixelsPerDeg
+  and lutId). Before the fix:
+  - `processAOSubject` used the stored `pixelsperdegree` (642.7/642.3)
+    where the canvas is at 1/`scaling` = 647.0 px/deg: eccentricities were
     0.6–0.7% too large for everyone.
   - Fovea maps in cones/µm² (11015_OD, 11018_OS) were converted with the
     last-row micronsperdegree (313.19). With their own AL (27.52, 27.16
@@ -148,6 +151,12 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
     would move 11015_OD's fovea from 0.83–0.89× to ~0.95–1.0× confocal
     (supporting own-AL). 11002_OS's own row is the last row: unchanged.
   - Anything in mm (later aims) should use the LUT AL.
+- Rerun after the fix (50/50 OK): median slope −0.774, RMS 0.0247, both
+  unchanged; ring radii 0.7% smaller. 11015_OD fovea now 0.95× the
+  confocal power law (was 0.83×) and 1.00× confocal where both exist (was
+  0.89×); 11018_OS 1.09× split (was 0.98×). 11101_OD RMS 0.065 → 0.083:
+  more of its noisy periphery now falls inside the 7° cap (worst point
+  6.2°), which strengthens the case for excluding that region.
 
 ## Known issues by subject
 
