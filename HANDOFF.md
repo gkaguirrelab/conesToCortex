@@ -179,7 +179,7 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 
 ## Next steps
 
-1. Decide on 11051 magnification correction, 11101_OD periphery and the
+1. Decide on 11051 magnification correction and the
    11099_OD bump.
 2. Confirm fundus-view orientation (superior up, nasal right for OD)
    independently; currently assumed.
