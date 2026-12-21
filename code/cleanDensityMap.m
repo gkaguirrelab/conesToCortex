@@ -6,7 +6,7 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %   [cleanMap, info] = cleanDensityMap(..., outlierFactor = 2.5, maskCenter = true)
 %
 % Description:
-%   Three cleaning steps are applied to a fovea-centered density map (the
+%   Five cleaning steps are applied to a fovea-centered density map (the
 %   output of resampleMapToDegrees):
 %
 %   0. Edges. Values within edgeErodeDeg of the edge of the region with data
@@ -18,7 +18,23 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %      median, or less than the median divided by outlierFactor, is set to
 %      NaN.
 %
-%   2. Foveal center. Fouriest underestimates density where cones are too
+%   2. Local outliers. The map is divided by its ring medians (removing the
+%      fall of density with eccentricity without assuming its form), and
+%      each value is compared with the median of this ratio over the
+%      valid points within localRadiusDeg of it. A value more than
+%      localFactor above or below that local median is set to NaN. This
+%      catches spikes and bumps that are small against the whole ring but
+%      stand out from their neighbors, e.g. at the ends of montage arms.
+%      It applies beyond localMinEccDeg, and only where at least
+%      localMinValidFraction of the neighborhood has data.
+%
+%   2b. Islands. After steps 0-2, connected regions of data smaller than
+%      minIslandAreaDeg2 are set to NaN. Small patches cut off from the
+%      rest of the montage (often at the far ends of the arms) tend to
+%      hold spuriously high values, and a local median cannot flag them
+%      because their neighborhood is themselves.
+%
+%   3. Foveal center. Fouriest underestimates density where cones are too
 %      small to resolve, so along each direction from the fovea the density
 %      rises to a peak and then falls. Values closer to the fovea than that
 %      peak are unreliable. If maskCenter is true, the map is sampled along
@@ -47,6 +63,15 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %   outlierMinEccDeg      - Scalar. Outlier filtering applies beyond this
 %                           eccentricity only, since density changes too
 %                           steeply near the fovea for a ring median.
+%   localFactor           - Scalar > 1. Ratio to the local median beyond
+%                           which a value is a local outlier. Inf disables.
+%   localRadiusDeg        - Scalar. Radius of the neighborhood, degrees.
+%   localMinEccDeg        - Scalar. Local filtering applies beyond this
+%                           eccentricity only.
+%   localMinValidFraction - Scalar. Fraction of the neighborhood that must
+%                           have data for the local test to apply.
+%   minIslandAreaDeg2     - Scalar. Smallest connected region of data kept,
+%                           deg². 0 disables.
 %   maskCenter            - Logical. Mask values inside the density ridge.
 %   ridgeMinEccDeg        - Scalar. Search for the ridge beyond this
 %                           eccentricity (the very center is noisy).
@@ -60,9 +85,10 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %
 % Outputs:
 %   cleanMap              - Matrix. The cleaned map.
-%   info                  - Struct: nEdge, nOutliers, ridgeAngleDeg,
-%                           ridgeEccDeg (after filling and smoothing), and
-%                           the logical masks edgeMask, outlierMask and
+%   info                  - Struct: nEdge, nOutliers, nLocal, nIsland,
+%                           ridgeAngleDeg, ridgeEccDeg (after filling and
+%                           smoothing), and the logical masks edgeMask,
+%                           outlierMask, localMask, islandMask and
 %                           centerMask.
 %
 % Examples:
@@ -84,6 +110,11 @@ arguments
     options.outlierFactor (1,1) double {mustBeGreaterThan(options.outlierFactor,1)} = 2.5
     options.ringWidthDeg (1,1) double {mustBePositive} = 0.1
     options.outlierMinEccDeg (1,1) double {mustBeNonnegative} = 1
+    options.localFactor (1,1) double {mustBeGreaterThan(options.localFactor,1)} = 1.25
+    options.localRadiusDeg (1,1) double {mustBePositive} = 0.5
+    options.localMinEccDeg (1,1) double {mustBeNonnegative} = 1
+    options.localMinValidFraction (1,1) double {mustBeBetween(options.localMinValidFraction,0,1)} = 0.25
+    options.minIslandAreaDeg2 (1,1) double {mustBeNonnegative} = 1
     options.maskCenter (1,1) logical = true
     options.ridgeMinEccDeg (1,1) double {mustBeNonnegative} = 0.2
     options.ridgeMaxEccDeg (1,1) double {mustBePositive} = 1.5
@@ -120,7 +151,33 @@ if isfinite(options.outlierFactor)
     cleanMap(outlierMask) = NaN;
 end
 
-% 2. Mask inside the ridge of peak density
+% 2. Local outliers, relative to the local median of the detrended map
+localMask = false(size(gridMap));
+if isfinite(options.localFactor)
+    ringIdx = floor(ecc / options.ringWidthDeg) + 1;
+    valid = ~isnan(cleanMap);
+    ringMedian = accumarray(ringIdx(valid), cleanMap(valid), ...
+        [max(ringIdx(:)) 1], @median, NaN);
+    logRatio = log(cleanMap ./ ringMedian(ringIdx));
+    rPx = round(options.localRadiusDeg / stepDeg);
+    [localMed, fracValid] = localMedian(logRatio, rPx, ...
+        valid & ecc >= options.localMinEccDeg);
+    localMask = valid & ecc >= options.localMinEccDeg & ...
+        fracValid >= options.localMinValidFraction & ...
+        abs(logRatio - localMed) > log(options.localFactor);
+    cleanMap(localMask) = NaN;
+end
+
+% 2b. Remove small disconnected islands of data
+islandMask = false(size(gridMap));
+minPx = round(options.minIslandAreaDeg2 / stepDeg^2);
+if minPx > 0
+    valid = ~isnan(cleanMap);
+    islandMask = valid & ~bwareaopen(valid, minPx, 8);
+    cleanMap(islandMask) = NaN;
+end
+
+% 3. Mask inside the ridge of peak density
 centerMask = false(size(gridMap));
 ridgeAngleDeg = 0 : options.angleStepDeg : 360 - options.angleStepDeg;
 ridgeEccDeg = nan(size(ridgeAngleDeg));
@@ -165,7 +222,37 @@ if options.maskCenter
 end
 
 info = struct('nEdge', nnz(edgeMask), 'nOutliers', nnz(outlierMask), ...
+    'nLocal', nnz(localMask), 'localMask', localMask, ...
+    'nIsland', nnz(islandMask), 'islandMask', islandMask, ...
     'ridgeAngleDeg', ridgeAngleDeg, 'ridgeEccDeg', ridgeEccDeg, ...
     'edgeMask', edgeMask, 'outlierMask', outlierMask, 'centerMask', centerMask);
 
+end
+
+
+%% Local functions
+
+function [med, fracValid] = localMedian(A, rPx, evalMask)
+% Median of the non-NaN values of A within a disk of radius rPx around
+% each point in evalMask, and the fraction of the disk with data. NaN
+% elsewhere.
+[dc, dr] = meshgrid(-rPx:rPx);
+inDisk = hypot(dc, dr) <= rPx;
+dr = dr(inDisk); dc = dc(inDisk);
+nOff = numel(dr);
+P = padarray(A, [rPx rPx], NaN);
+[nR, nC] = size(A);
+[r, c] = find(evalMask);
+med = nan(size(A));
+fracValid = zeros(size(A));
+chunk = 20000;
+for k0 = 1:chunk:numel(r)
+    k = k0 : min(numel(r), k0 + chunk - 1);
+    rows = r(k) + rPx + dr';
+    cols = c(k) + rPx + dc';
+    V = P(sub2ind(size(P), rows, cols));
+    idx = sub2ind([nR nC], r(k), c(k));
+    med(idx) = median(V, 2, 'omitnan');
+    fracValid(idx) = sum(~isnan(V), 2) / nOff;
+end
 end

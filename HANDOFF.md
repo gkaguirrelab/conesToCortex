@@ -19,7 +19,7 @@ Last updated: 2026-12-21
 | `loadAOMaps` | Loads only needed variables; checks canvas, ppd, units |
 | `findFoveaCenter` | Center of the ring of peak density by circle fit to per-ray maxima |
 | `resampleMapToDegrees` | Block-average + interpolate onto a fovea-centred degree grid; mirrors OS |
-| `cleanDensityMap` | Trim edges, ring-median outlier filter, mask inside density ridge |
+| `cleanDensityMap` | Trim edges, ring-median outlier filter, local median filter (detrended), remove small islands, mask inside density ridge |
 | `combineAOMaps` | Hard eccentricity bands: fovea < 0.55° (extended out to the confocal ridge where that is farther), confocal 0.55–3°, split ≥ 3°; no rescaling |
 | `processAOSubject` | Runs all of the above for one subject; diagnostic figure |
 
@@ -153,6 +153,25 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
 - Fovea ring offset (fovea map's own ring center vs center used): fitted in
   44 subjects, median 0.066°; largest 11065_OS 0.33°, 11002_OS 0.23°.
 
+## Peripheral spike filtering (user chose a local median filter)
+
+`cleanDensityMap` step 2: divide the map by its ring medians, then drop
+values more than 1.25× above or below the median of their neighbors within
+0.5° (beyond 1°, where ≥25% of the neighborhood has data). Step 2b (added
+because isolated arm-end patches are their own neighborhood): drop
+connected regions of data < 1 deg² — confocal and split only; applying it
+to the fovea map deleted the whole fovea patch in 49 subjects (caught and
+fixed).
+
+Effect across 50 subjects (power-law fit to combined profile, 0.35–8°):
+median RMS 0.0248 → 0.0246; improved 11101_OD 0.136 → 0.093, 11092_OS
+0.051 → 0.043, 11065_OS, 11018_OS; slightly worse 11091_OS 0.025 → 0.032
+(arm-end spike survives while neighbors were removed), 11071_OD, 11070_OS.
+The filters remove 5–10% of points in noisy arms. They do not touch:
+remaining split spikes at arm ends beyond ~7° (11091_OS, 11092_OS,
+11101_OD), the broad confocal bump at the central-square edge (~2.5°,
+11099_OD), or 11101_OD's generally noisy periphery.
+
 ## Next steps
 
 1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
@@ -170,10 +189,9 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
    prior hand-picked overrides).
 3. Edge cases: 11052_OD (no fovea; runs, check figure), 11051 spectacle
    magnification. Canvas mismatch, units and missing confocal are handled.
-4. Decide how to remove peripheral spikes and the 2.5° confocal bump
-   (e.g. a local spatial median filter, which does not assume the power
-   law; or trimming more at arm ends), and whether 11101_OD's periphery is
-   usable at all.
+4. Remaining peripheral artifacts (see above): options are an outer
+   eccentricity limit, trimming more at arm ends, or excluding 11101_OD's
+   periphery. Decide whether the local filter is worth keeping.
 5. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
 6. Aim 2: polar transform of the combined map and model fit.

@@ -45,6 +45,10 @@ function out = processAOSubject(subject, options)
 %   stepDeg               - Scalar. Grid spacing, degrees.
 %   maxEccDeg             - Scalar. Grid half-width, degrees.
 %   outlierFactor         - Scalar. Passed to cleanDensityMap.
+%   localFactor           - Scalar. Passed to cleanDensityMap.
+%   minIslandAreaDeg2     - Scalar. Passed to cleanDensityMap for the
+%                           confocal and split maps; not applied to the
+%                           foveal map, which is one small patch.
 %   foveaMaxDeg           - Scalar. Passed to combineAOMaps.
 %   splitMinDeg           - Scalar. Passed to combineAOMaps.
 %   foveaBlendDeg         - Scalar. Passed to combineAOMaps.
@@ -86,6 +90,8 @@ arguments
     options.stepDeg (1,1) double {mustBePositive} = 0.025
     options.maxEccDeg (1,1) double {mustBePositive} = 12
     options.outlierFactor (1,1) double = 2.5
+    options.localFactor (1,1) double = 1.25
+    options.minIslandAreaDeg2 (1,1) double = 1
     options.foveaMaxDeg (1,1) double = 0.55
     options.splitMinDeg (1,1) double = 3
     options.foveaBlendDeg (1,1) double = 0
@@ -139,6 +145,8 @@ for src = sources
         maps.eye, stepDeg = options.stepDeg, maxEccDeg = options.maxEccDeg);
     [gridMaps.(src), cleanInfo.(src)] = cleanDensityMap(G, xDeg, yDeg, ...
         outlierFactor = options.outlierFactor, ...
+        localFactor = options.localFactor, ...
+        minIslandAreaDeg2 = options.minIslandAreaDeg2 * (src ~= "fovea"), ...
         maskCenter = src ~= "split");
 end
 
