@@ -22,7 +22,7 @@ Aims 2–4 not started. README describes the pipeline for people.
 
 | Step | Function | What it does |
 |---|---|---|
-| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × micronsperdegree² → cones/deg². |
+| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × micronsperdegree² → cones/deg² (but see Scale fields: stored micronsperdegree is not the subject's). |
 | Center | `findFoveaCenter` | Circle fit to the per-ray maxima of the ring of peak density in the confocal map (split if none), from the stored `fovea_coords`. One center for all three maps. |
 | Check | (in `processAOSubject`) | `foveaOffsetDeg`: the fovea map's own ring center minus the center used. Reported only. |
 | Grid | `resampleMapToDegrees` | Block-average + interpolate to a 0.025° grid, ±12°, fovea-centred; OS mirrored. Rows superior→inferior, columns temporal→nasal; polar angle 0° nasal, 90° superior. |
@@ -78,9 +78,7 @@ Aims 2–4 not started. README describes the pipeline for people.
 - The fovea-end misfits in `overview.png` (11064_OS, 11081_OS, 11057_OD,
   11078_OS) are largely an artefact of pooling all directions into one ring
   median near the fovea; per direction their junctions are typical.
-- `micronsperdegree`/`axiallength` take only two values across all 50
-  subjects (313.2/25.83, 318.4/26.26): defaults, not measured axial
-  lengths. Irrelevant for cones/deg²; needed for anything in mm.
+- **Scale and axial length (2026-12-21):** see "Scale fields" below.
 - Fovea-leak rule removed 491 of ~21,200 fovea points (2.3%): mostly
   11028_OD (91, temporal values inside the ridge, correctly removed) and
   11088_OD (see below).
@@ -122,6 +120,34 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
    1.65×, 11028_OD 1.41× (also a large low region, 28% removed),
    11043_OD 1.29×, 11062_OS 1.27×.
 7. Missing: 11052_OD.
+
+## Scale fields: what the Fouriest results really contain (2026-12-21)
+
+- `density_map` is computed directly in degrees (`unit` = 'degrees'), not
+  converted from cones/mm². Axial length never enters it.
+- Each workspace holds `lut`: {session id, axial length (mm), pixels per
+  degree} for all ~103 sessions. Every subject matches a row (11065_OS and
+  11084_OD under a truncated date). Measured AL 22.11–27.52 mm (median
+  24.2). LUT ppd 626–647 is unrelated to AL (r = −0.02): a per-session
+  system calibration, not derived from AL.
+- `rel_scale` = (1/own LUT ppd)/`global_scale` exactly, for every subject:
+  each subject's images were rescaled by their own ppd to a common
+  `global_scale` = `scaling` = 1/647.0 deg/px (the largest LUT ppd,
+  11083_OD). So a per-subject *angular* calibration was applied.
+- The stored `axiallength`, `micronsperdegree` and `pixelsperdegree` are
+  the LUT's **last row** (11002_OS: 25.83/313.19/642.7, or 11102_OD:
+  26.26/318.40/642.3, depending on LUT length): a loop leftover, not the
+  subject's values. `micronsperdegree` = 291 × AL / 24.
+- Consequences for this code (not yet fixed):
+  - `processAOSubject` uses the stored `pixelsperdegree` (642.7/642.3)
+    where the canvas is at 1/`scaling` = 647.0 px/deg: eccentricities are
+    0.6–0.7% too large for everyone.
+  - Fovea maps in cones/µm² (11015_OD, 11018_OS) were converted with the
+    last-row micronsperdegree (313.19). With their own AL (27.52, 27.16
+    mm → 333.7, 329.3 µm/deg) the factor rises ×1.135 and ×1.105, which
+    would move 11015_OD's fovea from 0.83–0.89× to ~0.95–1.0× confocal
+    (supporting own-AL). 11002_OS's own row is the last row: unchanged.
+  - Anything in mm (later aims) should use the LUT AL.
 
 ## Known issues by subject
 

@@ -37,7 +37,12 @@ Aims:
 - Peripheral result files (MATLAB v7.3, up to 320 MB) hold the whole
   Fouriest workspace. Useful variables: `density_map` (cones/deg², NaN
   outside the montage), `foveamask`, `fovea_coords` ([col row]),
-  `pixelsperdegree`, `micronsperdegree`, `axiallength`, `scaling`, `unit`.
+  `pixelsperdegree`, `micronsperdegree`, `axiallength`, `scaling`, `unit`,
+  `lut`, `global_scale`, `rel_scale`. **Caveat:** the stored
+  `axiallength`, `micronsperdegree` and `pixelsperdegree` are the last row
+  of `lut`, not the subject's. The canvas scale is 1/`scaling` px/deg;
+  each subject's measured axial length is their row of `lut` (see
+  HANDOFF "Scale fields").
   Confocal and split maps of a subject share one canvas size.
 - Fovea files hold `densim` (full canvas; zero outside the fovea patch;
   1, 2 or 4 planes, only plane 1 is non-zero in those checked), a cropped
@@ -67,8 +72,9 @@ wholesale. New code is written here. See README "Prior code" for a summary.
   `inputParser`.
 - No hard-coded paths to data inside functions: pass a data root, with a
   default from a single helper or preference.
-- Use per-subject scale values from the data files (`pixelsperdegree`,
-  `micronsperdegree`) rather than constants.
+- Use per-subject scale values from the data files rather than
+  constants: 1/`scaling` for px/deg, and the subject's own `lut` row for
+  axial length (µm/deg = 291 × AL / 24).
 - Left eyes (OS) are mirrored to pseudo right eyes before polar analysis.
   State the polar-angle convention (0° = nasal, 90° = superior) in any
   function that uses it.
