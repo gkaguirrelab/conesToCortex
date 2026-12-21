@@ -1,0 +1,171 @@
+function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
+% Remove outliers and the unreliable foveal center from a gridded density map
+%
+% Syntax:
+%   cleanMap = cleanDensityMap(gridMap, xDeg, yDeg)
+%   [cleanMap, info] = cleanDensityMap(..., outlierFactor = 2.5, maskCenter = true)
+%
+% Description:
+%   Three cleaning steps are applied to a fovea-centered density map (the
+%   output of resampleMapToDegrees):
+%
+%   0. Edges. Values within edgeErodeDeg of the edge of the region with data
+%      are set to NaN, as Fouriest estimates are unreliable where the
+%      analysis window runs off the montage.
+%
+%   1. Outliers. The median density is found in rings of width ringWidthDeg
+%      around the fovea. A value more than outlierFactor times its ring's
+%      median, or less than the median divided by outlierFactor, is set to
+%      NaN.
+%
+%   2. Foveal center. Fouriest underestimates density where cones are too
+%      small to resolve, so along each direction from the fovea the density
+%      rises to a peak and then falls. Values closer to the fovea than that
+%      peak are unreliable. If maskCenter is true, the map is sampled along
+%      rays every angleStepDeg, each ray's profile is smoothed, and the
+%      eccentricity of its maximum between ridgeMinEccDeg and
+%      ridgeMaxEccDeg is found. A ray whose maximum is at either end of
+%      its data has no ridge; its value is filled from neighboring rays.
+%      The ridge eccentricities are smoothed across angle (circular moving
+%      median) and every value inside the ridge is set to NaN.
+%
+%   Polar angle follows the grid convention: 0° nasal, 90° superior,
+%   180° temporal, 270° inferior (pseudo right eye).
+%
+% Inputs:
+%   gridMap               - Matrix. Density on the fovea-centered grid.
+%   xDeg                  - Row vector. Grid x, degrees (nasal positive).
+%   yDeg                  - Column vector. Grid y, degrees (superior
+%                           positive).
+%
+% Optional key/value pairs:
+%   edgeErodeDeg          - Scalar. Width trimmed from the edges of the
+%                           region with data, degrees. 0 disables.
+%   outlierFactor        - Scalar > 1. Ratio to the ring median beyond
+%                           which a value is an outlier. Inf disables.
+%   ringWidthDeg          - Scalar. Ring width for the median, degrees.
+%   outlierMinEccDeg      - Scalar. Outlier filtering applies beyond this
+%                           eccentricity only, since density changes too
+%                           steeply near the fovea for a ring median.
+%   maskCenter            - Logical. Mask values inside the density ridge.
+%   ridgeMinEccDeg        - Scalar. Search for the ridge beyond this
+%                           eccentricity (the very center is noisy).
+%   ridgeMaxEccDeg        - Scalar. Search for the ridge out to this
+%                           eccentricity.
+%   angleStepDeg          - Scalar. Spacing of the rays, degrees.
+%   profileSmoothDeg      - Scalar. Width of the moving mean applied along
+%                           each ray before finding its maximum, degrees.
+%   ridgeSmoothAngleDeg   - Scalar. Width of the circular moving median of
+%                           ridge eccentricity across angle, degrees.
+%
+% Outputs:
+%   cleanMap              - Matrix. The cleaned map.
+%   info                  - Struct: nEdge, nOutliers, ridgeAngleDeg,
+%                           ridgeEccDeg (after filling and smoothing), and
+%                           the logical masks edgeMask, outlierMask and
+%                           centerMask.
+%
+% Examples:
+%{
+    maps = loadAOMaps('11028_OD');
+    c = findFoveaCenter(maps.confocal, maps.storedCenter.confocal, ...
+        maps.pixelsPerDeg);
+    [G, x, y] = resampleMapToDegrees(maps.confocal, c, ...
+        maps.pixelsPerDeg, maps.eye);
+    [Gc, info] = cleanDensityMap(G, x, y);
+    polarplot(deg2rad(info.ridgeAngleDeg), info.ridgeEccDeg);
+%}
+
+arguments
+    gridMap (:,:) double
+    xDeg (1,:) double
+    yDeg (:,1) double
+    options.edgeErodeDeg (1,1) double {mustBeNonnegative} = 0.1
+    options.outlierFactor (1,1) double {mustBeGreaterThan(options.outlierFactor,1)} = 2.5
+    options.ringWidthDeg (1,1) double {mustBePositive} = 0.1
+    options.outlierMinEccDeg (1,1) double {mustBeNonnegative} = 1
+    options.maskCenter (1,1) logical = true
+    options.ridgeMinEccDeg (1,1) double {mustBeNonnegative} = 0.2
+    options.ridgeMaxEccDeg (1,1) double {mustBePositive} = 1.5
+    options.angleStepDeg (1,1) double {mustBePositive} = 2
+    options.profileSmoothDeg (1,1) double {mustBeNonnegative} = 0.1
+    options.ridgeSmoothAngleDeg (1,1) double {mustBeNonnegative} = 20
+end
+
+[X, Y] = meshgrid(xDeg, yDeg);
+ecc = hypot(X, Y);
+stepDeg = abs(xDeg(2) - xDeg(1));
+cleanMap = gridMap;
+
+% 0. Trim the edges of the region with data
+edgeMask = false(size(gridMap));
+nErode = round(options.edgeErodeDeg / stepDeg);
+if nErode > 0
+    valid = ~isnan(gridMap);
+    edgeMask = valid & ~imerode(valid, strel('disk', nErode, 0));
+    cleanMap(edgeMask) = NaN;
+end
+
+% 1. Outliers relative to the ring median
+outlierMask = false(size(gridMap));
+if isfinite(options.outlierFactor)
+    ringIdx = floor(ecc / options.ringWidthDeg) + 1;
+    valid = ~isnan(cleanMap);
+    ringMedian = accumarray(ringIdx(valid), cleanMap(valid), ...
+        [max(ringIdx(:)) 1], @median, NaN);
+    ref = ringMedian(ringIdx);
+    outlierMask = valid & ecc >= options.outlierMinEccDeg & ...
+        (cleanMap > options.outlierFactor * ref | ...
+        cleanMap < ref / options.outlierFactor);
+    cleanMap(outlierMask) = NaN;
+end
+
+% 2. Mask inside the ridge of peak density
+centerMask = false(size(gridMap));
+ridgeAngleDeg = 0 : options.angleStepDeg : 360 - options.angleStepDeg;
+ridgeEccDeg = nan(size(ridgeAngleDeg));
+if options.maskCenter
+    rayEcc = 0 : stepDeg/2 : options.ridgeMaxEccDeg;
+    [E, A] = meshgrid(rayEcc, deg2rad(ridgeAngleDeg));
+    % Interpolate on the grid; interp2 needs ascending y
+    rays = interp2(xDeg, flip(yDeg), flipud(cleanMap), ...
+        E.*cos(A), E.*sin(A), 'linear', NaN);
+    smoothN = max(1, round(options.profileSmoothDeg / (stepDeg/2)));
+    rays = movmean(rays, smoothN, 2, 'omitnan');
+    % Find each ray's maximum beyond ridgeMinEccDeg. A maximum at the first
+    % searched point or at the last point with data is not a ridge (the
+    % ray may leave the map before the peak); such rays are left NaN and
+    % filled from their neighbors below.
+    searchIdx = find(rayEcc >= options.ridgeMinEccDeg);
+    for aa = 1:numel(ridgeAngleDeg)
+        prof = rays(aa, searchIdx);
+        lastValid = find(~isnan(prof), 1, 'last');
+        if isempty(lastValid) || nnz(~isnan(prof)) < 3
+            continue
+        end
+        [~, iMax] = max(prof);
+        if iMax > 1 && iMax < lastValid
+            ridgeEccDeg(aa) = rayEcc(searchIdx(iMax));
+        end
+    end
+    % Smooth across angle with wrap-around
+    nA = numel(ridgeAngleDeg);
+    win = max(1, round(options.ridgeSmoothAngleDeg / options.angleStepDeg));
+    wrapped = movmedian([ridgeEccDeg ridgeEccDeg ridgeEccDeg], win, 'omitnan');
+    ridgeSmooth = wrapped(nA+1 : 2*nA);
+    ridgeSmooth = fillmissing([ridgeSmooth ridgeSmooth ridgeSmooth], 'linear');
+    ridgeSmooth = ridgeSmooth(nA+1 : 2*nA);
+    ridgeEccDeg = ridgeSmooth;
+    % Ridge eccentricity at each grid point's polar angle
+    theta = mod(rad2deg(atan2(Y, X)), 360);
+    ridgeAtPixel = interp1([ridgeAngleDeg 360], ...
+        [ridgeEccDeg ridgeEccDeg(1)], theta, 'linear');
+    centerMask = ecc < ridgeAtPixel;
+    cleanMap(centerMask) = NaN;
+end
+
+info = struct('nEdge', nnz(edgeMask), 'nOutliers', nnz(outlierMask), ...
+    'ridgeAngleDeg', ridgeAngleDeg, 'ridgeEccDeg', ridgeEccDeg, ...
+    'edgeMask', edgeMask, 'outlierMask', outlierMask, 'centerMask', centerMask);
+
+end
