@@ -54,6 +54,7 @@ function out = processAOSubject(subject, options)
 %   foveaBlendDeg         - Scalar. Passed to combineAOMaps.
 %   splitBlendDeg         - Scalar. Passed to combineAOMaps.
 %   fillGaps              - Logical. Passed to combineAOMaps.
+%   combinedMaxEccDeg     - Scalar. Passed to combineAOMaps as maxEccDeg.
 %   showFigure            - Logical. Make the diagnostic figure visible.
 %
 % Outputs:
@@ -97,6 +98,7 @@ arguments
     options.foveaBlendDeg (1,1) double = 0
     options.splitBlendDeg (1,1) double = 0
     options.fillGaps (1,1) logical = false
+    options.combinedMaxEccDeg (1,1) double = 7
     options.showFigure (1,1) logical = false
 end
 
@@ -161,7 +163,8 @@ end
     foveaMaxDeg = options.foveaMaxDeg, splitMinDeg = options.splitMinDeg, ...
     foveaBlendDeg = options.foveaBlendDeg, ...
     splitBlendDeg = options.splitBlendDeg, ...
-    extendFoveaMask = extendMask, fillGaps = options.fillGaps);
+    extendFoveaMask = extendMask, fillGaps = options.fillGaps, ...
+    maxEccDeg = options.combinedMaxEccDeg);
 
 out = struct('subject', subject, 'eye', maps.eye, ...
     'pixelsPerDeg', ppd, 'micronsPerDeg', maps.micronsPerDeg, ...

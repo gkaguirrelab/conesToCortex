@@ -20,7 +20,7 @@ Last updated: 2026-12-21
 | `findFoveaCenter` | Center of the ring of peak density by circle fit to per-ray maxima |
 | `resampleMapToDegrees` | Block-average + interpolate onto a fovea-centred degree grid; mirrors OS |
 | `cleanDensityMap` | Trim edges, ring-median outlier filter, local median filter (detrended), remove small islands, mask inside density ridge |
-| `combineAOMaps` | Hard eccentricity bands: fovea < 0.55° (extended out to the confocal ridge where that is farther), confocal 0.55–3°, split ≥ 3°; no rescaling |
+| `combineAOMaps` | Hard eccentricity bands: fovea < 0.55° (extended out to the confocal ridge where that is farther), confocal 0.55–3°, split 3–7° (from 1.5° if no confocal); no rescaling; nothing beyond 7° |
 | `processAOSubject` | Runs all of the above for one subject; diagnostic figure |
 
 Grid: 0.025° spacing, ±12°, rows superior→inferior, columns temporal→nasal,
@@ -172,6 +172,15 @@ remaining split spikes at arm ends beyond ~7° (11091_OS, 11092_OS,
 11101_OD), the broad confocal bump at the central-square edge (~2.5°,
 11099_OD), or 11101_OD's generally noisy periphery.
 
+## 7° cap (user, 2026-12-21)
+
+The combined map stops at 7° (`maxEccDeg` in `combineAOMaps`, applied
+last). Rerun of all 50: arm-end spikes gone; median RMS of the power-law
+fit (now 0.35–7°) 0.0247, slope median −0.77 (IQR −0.82 to −0.72).
+Largest misfits are now at the fovea end (max residual at 0.38–0.53°):
+11070_OS 0.057, 11064_OS, 11081_OS, 11057_OD, 11078_OS; plus 11101_OD
+(0.065, max residual at 4.4°) and 11099_OD (2.7° confocal bump).
+
 ## Next steps
 
 1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
@@ -189,9 +198,10 @@ remaining split spikes at arm ends beyond ~7° (11091_OS, 11092_OS,
    prior hand-picked overrides).
 3. Edge cases: 11052_OD (no fovea; runs, check figure), 11051 spectacle
    magnification. Canvas mismatch, units and missing confocal are handled.
-4. Remaining peripheral artifacts (see above): options are an outer
-   eccentricity limit, trimming more at arm ends, or excluding 11101_OD's
-   periphery. Decide whether the local filter is worth keeping.
+4. Fovea-end misfits (11070_OS, 11064_OS, 11081_OS, 11057_OD, 11078_OS):
+   look at whether these are the low pre-ridge fovea values (item 1) or a
+   real step between fovea and confocal. Remaining: 11101_OD periphery,
+   11099_OD 2.5° bump.
 5. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
 6. Aim 2: polar transform of the combined map and model fit.

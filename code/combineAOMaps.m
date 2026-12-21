@@ -62,6 +62,11 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %                           Split undercounts close to the fovea but reads
 %                           within 5-8% of confocal from 1.5° to 3° in the
 %                           other subjects; 0.55-1.5° is left empty.
+%   maxEccDeg             - Scalar. Values beyond this eccentricity are
+%                           dropped from the combined map. Default 7°
+%                           (user, 2026-12-21): beyond ~7° the montage arm
+%                           ends often carry spikes the cleaning steps
+%                           do not remove. Inf keeps everything.
 %   extendFoveaMask       - Logical matrix on the grid, or [] (default).
 %                           Points where the fovea map is used even beyond
 %                           foveaMaxDeg, e.g. inside the confocal ridge.
@@ -90,6 +95,7 @@ arguments
     options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0
     options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0
     options.splitMinNoConfocalDeg (1,1) double {mustBeNonnegative} = 1.5
+    options.maxEccDeg (1,1) double {mustBePositive} = 7
     options.extendFoveaMask logical = logical([])
     options.fillGaps (1,1) logical = false
 end
@@ -170,6 +176,11 @@ if options.fillGaps
     end
 end
 
+
+% Drop everything beyond the outer eccentricity limit
+beyond = ecc > options.maxEccDeg;
+combined(beyond) = NaN;
+sourceMap(beyond) = 0;
 end
 
 
