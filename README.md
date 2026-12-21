@@ -52,11 +52,42 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
 ## Repository layout
 
 ```
-code/       MATLAB functions and scripts
+code/       MATLAB functions
 results/    analysis outputs (git-ignored)
 CLAUDE.md   working notes for Claude Code
-HANDOFF.md  current state and next steps
+HANDOFF.md  current state, decisions and next steps
 ```
+
+## Aim 1: combined cone density maps
+
+```matlab
+addpath(genpath('code'));
+out = processAOSubject('11028_OD');   % one subject
+summary = runAOAllSubjects();         % all subjects -> results/aoMaps/
+stats = plotAOProfileOverview();      % overview.png, profileFits.csv
+junction = summarizeFoveaJunction();  % foveaJunction.csv
+```
+
+For each subject `processAOSubject`:
+
+1. loads the three density maps (`loadAOMaps`), rescaling fovea maps whose
+   canvas is an enlarged copy of the montage and converting cones/µm² to
+   cones/deg²;
+2. finds the foveal centre once, as the centre of a circle fit to the ring
+   of peak density in the confocal map (`findFoveaCenter`), and uses it for
+   all three maps;
+3. resamples each map onto a fovea-centred grid in degrees (0.025°, ±12°),
+   mirroring left eyes to pseudo right eyes (`resampleMapToDegrees`;
+   polar angle 0° nasal, 90° superior);
+4. cleans each map (`cleanDensityMap`): edge trim, outlier and local-median
+   filters, small-island removal, masking inside the ridge of peak density,
+   and for the fovea map removal of values well below those farther out;
+5. combines them (`combineAOMaps`): fovea map below 0.55° (or out to the
+   confocal ridge), confocal 0.55–3°, split detection 3–7°, no rescaling.
+
+Each subject's result (`<subject>.mat`) and diagnostic figure
+(`<subject>.png`) go to `results/aoMaps/`. `HANDOFF.md` records the
+reasoning behind each choice.
 
 ## Requirements
 

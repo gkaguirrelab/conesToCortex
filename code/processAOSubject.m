@@ -24,9 +24,12 @@ function out = processAOSubject(subject, options)
 %   4. Resample each map onto a fovea-centered grid in degrees, mirroring
 %      left eyes to pseudo right eyes (resampleMapToDegrees). Polar angle
 %      convention: 0° nasal, 90° superior, 180° temporal, 270° inferior.
-%   5. Clean each map: remove outliers, and for the confocal and foveal
-%      maps remove the unreliable center inside the ridge of peak density
-%      (cleanDensityMap).
+%   5. Clean each map (cleanDensityMap): trim edges, remove outliers and
+%      (confocal, split) small islands; for the confocal and foveal maps
+%      remove the unreliable center inside the ridge of peak density; for
+%      the foveal map also drop values below 0.8x those farther out in the
+%      same direction (in the foveal or the cleaned confocal map), and
+%      fragments under 0.01 deg².
 %   6. Combine the maps by eccentricity band (combineAOMaps). The fovea
 %      band is extended out to the confocal ridge wherever that lies
 %      beyond foveaMaxDeg, so no gap is left between the two.
@@ -54,6 +57,10 @@ function out = processAOSubject(subject, options)
 %   foveaBlendDeg         - Scalar. Passed to combineAOMaps.
 %   splitBlendDeg         - Scalar. Passed to combineAOMaps.
 %   fillGaps              - Logical. Passed to combineAOMaps.
+%   foveaOutwardFactor    - Scalar. cleanDensityMap outwardFactor, for the
+%                           foveal map only.
+%   foveaMinFragmentDeg2  - Scalar. cleanDensityMap minFragmentAreaDeg2,
+%                           for the foveal map only.
 %   combinedMaxEccDeg     - Scalar. Passed to combineAOMaps as maxEccDeg.
 %   showFigure            - Logical. Make the diagnostic figure visible.
 %
@@ -93,6 +100,8 @@ arguments
     options.outlierFactor (1,1) double = 2.5
     options.localFactor (1,1) double = 1.25
     options.minIslandAreaDeg2 (1,1) double = 1
+    options.foveaOutwardFactor (1,1) double = 0.8
+    options.foveaMinFragmentDeg2 (1,1) double = 0.01
     options.foveaMaxDeg (1,1) double = 0.55
     options.splitMinDeg (1,1) double = 3
     options.foveaBlendDeg (1,1) double = 0
@@ -134,10 +143,11 @@ if ~isempty(maps.fovea) && ~isempty(maps.confocal)
 end
 
 % 4-5. Resample and clean
-sources = ["fovea","confocal","split"];
 gridMaps = struct();
 cleanInfo = struct();
-for src = sources
+% Clean the confocal map before the foveal map, which uses it as a
+% reference farther out
+for src = ["confocal","split","fovea"]
     if isempty(maps.(src))
         gridMaps.(src) = [];
         cleanInfo.(src) = [];
@@ -149,6 +159,9 @@ for src = sources
         outlierFactor = options.outlierFactor, ...
         localFactor = options.localFactor, ...
         minIslandAreaDeg2 = options.minIslandAreaDeg2 * (src ~= "fovea"), ...
+        outwardFactor = options.foveaOutwardFactor * (src == "fovea"), ...
+        minFragmentAreaDeg2 = options.foveaMinFragmentDeg2 * (src == "fovea"), ...
+        outwardReference = outwardRef(src, gridMaps), ...
         maskCenter = src ~= "split");
 end
 
@@ -196,6 +209,15 @@ end
 
 
 %% Local functions
+
+function ref = outwardRef(src, gridMaps)
+% The cleaned confocal map serves as the outward reference for the foveal
+% map; no reference otherwise
+ref = [];
+if src == "fovea" && isfield(gridMaps, 'confocal') && ~isempty(gridMaps.confocal)
+    ref = gridMaps.confocal;
+end
+end
 
 function offsetDeg = foveaRingOffset(foveaMap, center, ppd)
 % Offset of the foveal map's own ring center from the center used, in

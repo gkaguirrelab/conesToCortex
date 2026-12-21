@@ -6,7 +6,7 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %   [cleanMap, info] = cleanDensityMap(..., outlierFactor = 2.5, maskCenter = true)
 %
 % Description:
-%   Five cleaning steps are applied to a fovea-centered density map (the
+%   Up to seven cleaning steps are applied to a fovea-centered density map (the
 %   output of resampleMapToDegrees):
 %
 %   0. Edges. Values within edgeErodeDeg of the edge of the region with data
@@ -45,6 +45,21 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %      The ridge eccentricities are smoothed across angle (circular moving
 %      median) and every value inside the ridge is set to NaN.
 %
+%   4. Inward leaks (off by default; used for the foveal map). Inside the
+%      ridge density is underestimated, and the angular smoothing of the
+%      ridge can let such values through on a ray whose own peak is
+%      farther out. The map is binned by direction (sectorDeg) and
+%      eccentricity (0.05°); a value below outwardFactor times the
+%      largest bin median farther out in its sector is set to NaN. If
+%      outwardReference is given (another map on the same grid, e.g. the
+%      cleaned confocal map), its bin medians count as well, so a value
+%      is also dropped when it is well below what another source reads
+%      farther out in the same direction.
+%
+%   5. Fragments (off by default; used for the foveal map). After all
+%      other steps, connected regions of data smaller than
+%      minFragmentAreaDeg2 are set to NaN.
+%
 %   Polar angle follows the grid convention: 0° nasal, 90° superior,
 %   180° temporal, 270° inferior (pseudo right eye).
 %
@@ -72,6 +87,12 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %                           have data for the local test to apply.
 %   minIslandAreaDeg2     - Scalar. Smallest connected region of data kept,
 %                           deg². 0 disables.
+%   outwardFactor         - Scalar in (0,1]. Step 4 threshold. 0 disables.
+%   sectorDeg             - Scalar. Sector width for step 4, degrees.
+%   outwardReference      - Matrix on the grid, or [] (default). Another
+%                           map whose values farther out also count in
+%                           step 4.
+%   minFragmentAreaDeg2   - Scalar. Step 5 threshold, deg². 0 disables.
 %   maskCenter            - Logical. Mask values inside the density ridge.
 %   ridgeMinEccDeg        - Scalar. Search for the ridge beyond this
 %                           eccentricity (the very center is noisy).
@@ -86,6 +107,7 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 % Outputs:
 %   cleanMap              - Matrix. The cleaned map.
 %   info                  - Struct: nEdge, nOutliers, nLocal, nIsland,
+%                           nLeak, nFragment (and the matching masks),
 %                           ridgeAngleDeg, ridgeEccDeg (after filling and
 %                           smoothing), and the logical masks edgeMask,
 %                           outlierMask, localMask, islandMask and
@@ -115,6 +137,10 @@ arguments
     options.localMinEccDeg (1,1) double {mustBeNonnegative} = 1
     options.localMinValidFraction (1,1) double {mustBeBetween(options.localMinValidFraction,0,1)} = 0.25
     options.minIslandAreaDeg2 (1,1) double {mustBeNonnegative} = 1
+    options.outwardFactor (1,1) double {mustBeBetween(options.outwardFactor,0,1)} = 0
+    options.sectorDeg (1,1) double {mustBePositive} = 10
+    options.outwardReference double = []
+    options.minFragmentAreaDeg2 (1,1) double {mustBeNonnegative} = 0
     options.maskCenter (1,1) logical = true
     options.ridgeMinEccDeg (1,1) double {mustBeNonnegative} = 0.2
     options.ridgeMaxEccDeg (1,1) double {mustBePositive} = 1.5
@@ -221,9 +247,47 @@ if options.maskCenter
     cleanMap(centerMask) = NaN;
 end
 
+% 4. Values below those farther out in the same direction
+leakMask = false(size(gridMap));
+if options.outwardFactor > 0
+    valid = ~isnan(cleanMap);
+    theta = mod(rad2deg(atan2(Y, X)), 360);
+    nA = ceil(360 / options.sectorDeg);
+    aBin = min(floor(theta / options.sectorDeg) + 1, nA);
+    eBin = floor(ecc / 0.05) + 1;
+    nE = max(eBin(:));
+    if any(valid(:))
+        binMed = accumarray([aBin(valid) eBin(valid)], cleanMap(valid), ...
+            [nA nE], @median, -Inf);
+        if ~isempty(options.outwardReference)
+            refValid = ~isnan(options.outwardReference);
+            refMed = accumarray([aBin(refValid) eBin(refValid)], ...
+                options.outwardReference(refValid), [nA nE], @median, -Inf);
+            binMed = max(binMed, refMed);
+        end
+        % Largest median strictly farther out, per sector
+        outerMax = [fliplr(cummax(fliplr(binMed(:, 2:end)), 2)), -inf(nA, 1)];
+        idx = find(valid);
+        ref = outerMax(sub2ind([nA nE], aBin(idx), eBin(idx)));
+        leakMask(idx(cleanMap(idx) < options.outwardFactor * ref)) = true;
+        cleanMap(leakMask) = NaN;
+    end
+end
+
+% 5. Remove small fragments left after the other steps
+fragmentMask = false(size(gridMap));
+minPx = round(options.minFragmentAreaDeg2 / stepDeg^2);
+if minPx > 0
+    valid = ~isnan(cleanMap);
+    fragmentMask = valid & ~bwareaopen(valid, minPx, 8);
+    cleanMap(fragmentMask) = NaN;
+end
+
 info = struct('nEdge', nnz(edgeMask), 'nOutliers', nnz(outlierMask), ...
     'nLocal', nnz(localMask), 'localMask', localMask, ...
     'nIsland', nnz(islandMask), 'islandMask', islandMask, ...
+    'nLeak', nnz(leakMask), 'leakMask', leakMask, ...
+    'nFragment', nnz(fragmentMask), 'fragmentMask', fragmentMask, ...
     'ridgeAngleDeg', ridgeAngleDeg, 'ridgeEccDeg', ridgeEccDeg, ...
     'edgeMask', edgeMask, 'outlierMask', outlierMask, 'centerMask', centerMask);
 
