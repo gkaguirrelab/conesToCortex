@@ -181,12 +181,35 @@ Largest misfits are now at the fovea end (max residual at 0.38–0.53°):
 11070_OS 0.057, 11064_OS, 11081_OS, 11057_OD, 11078_OS; plus 11101_OD
 (0.065, max residual at 4.4°) and 11099_OD (2.7° confocal bump).
 
+## Fovea-end misfits investigated (2026-12-21)
+
+The five subjects whose worst power-law residual lay at 0.38–0.53°
+(11070_OS, 11064_OS, 11081_OS, 11057_OD, 11078_OS) do not have a problem
+at the fovea/confocal junction. Their misfit comes mostly from the
+overview metric: a single ring median per eccentricity, where near the
+fovea only some directions have fovea data and density differs by
+direction. 11070_OS also has a few tiny fovea scraps off the meridians
+where the ridge mask is ragged.
+
+Per 10° sector across all subjects (987 sectors; script logic: compare
+the outermost 0.05° of fovea data with the innermost 0.05° of confocal,
+correcting for the subject's power-law slope; `results/aoMaps/
+foveaJunction.csv`): fovea sits a median 8% above confocal's power-law
+expectation (IQR 2–14%). The flagged subjects are 2–13%, i.e. typical.
+This is the known fovea/confocal offset; no scaling, per the user.
+
+Leaks of pre-ridge (too low) fovea values, counted as fovea values < 0.8×
+the fovea value farther out in the same sector: only 11028_OD (12% of its
+fovea points; temporal side). The cause is the 20° angular smoothing of
+the ridge in `cleanDensityMap`, which lets a ray with a farther-out ridge
+inherit its neighbors' nearer one.
+
 ## Next steps
 
-1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
-   it lets pre-peak values (~3000 at 0.2–0.35°, below confocal) into the
-   combined map. Consider rejecting fovea values that fall below the
-   confocal value at the same point, or a stricter ridge criterion. When a
+1. Fovea-map ridge leaks (only 11028_OD matters; see above). Candidate
+   fix: within the fovea band, drop values below 0.8× the fovea value
+   farther out in the same direction, and drop fovea scraps smaller than
+   ~0.01 deg². Awaiting the user's go-ahead. When a
    subject's confocal ridge lies beyond 0.55° (e.g. 11028_OD, 0.73°) the
    fovea band now extends to the ridge, but on 11028_OD a 0.1–0.4° gap
    remains at most angles because the fovea patch (~±0.5°, then trimmed
@@ -198,10 +221,9 @@ Largest misfits are now at the fovea end (max residual at 0.38–0.53°):
    prior hand-picked overrides).
 3. Edge cases: 11052_OD (no fovea; runs, check figure), 11051 spectacle
    magnification. Canvas mismatch, units and missing confocal are handled.
-4. Fovea-end misfits (11070_OS, 11064_OS, 11081_OS, 11057_OD, 11078_OS):
-   look at whether these are the low pre-ridge fovea values (item 1) or a
-   real step between fovea and confocal. Remaining: 11101_OD periphery,
-   11099_OD 2.5° bump.
+4. Remaining: 11101_OD periphery, 11099_OD 2.5° bump. A per-direction
+   fit would be a better quality metric than the single ring median in
+   `overview.png`.
 5. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
 6. Aim 2: polar transform of the combined map and model fit.
