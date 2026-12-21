@@ -3,28 +3,35 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %
 % Syntax:
 %   combined = combineAOMaps(gridMaps, xDeg, yDeg)
-%   [combined, sourceMap] = combineAOMaps(..., foveaMaxDeg = 0.75, ...
-%       splitMinDeg = 1.5)
+%   [combined, sourceMap] = combineAOMaps(..., foveaMaxDeg = 0.6, ...
+%       splitMinDeg = 2)
 %
 % Description:
 %   Builds one density map from cleaned, fovea-centered maps of the three
-%   sources. Each source is used in one band of eccentricity:
+%   sources. Each source is used in one band of eccentricity, with a linear
+%   cross-fade across each boundary:
 %
-%       fovea      ecc <  foveaMaxDeg
+%       fovea      ecc < foveaMaxDeg
 %       confocal   foveaMaxDeg <= ecc < splitMinDeg
 %       split      ecc >= splitMinDeg
+%
+%   Within foveaBlendDeg of foveaMaxDeg (and splitBlendDeg of splitMinDeg)
+%   the value is a weighted mean of the two neighboring sources, the
+%   weight of the outer source rising linearly from 0 to 1 across the
+%   zone. Where only one of the two has a value in a blend zone, that value
+%   is used. A blend half-width of 0 gives a hard switch.
 %
 %   The fovea and confocal maps have already had the unreliable center
 %   (inside the ridge of peak density) removed by cleanDensityMap, so each
 %   band starts no closer than that ridge. If fillGaps is true, a grid
-%   point that has no value from its band's source takes the value of the
-%   next source outward that has one (fovea -> confocal -> split), then
-%   inward. By default no filling is done.
+%   point that still has no value takes the value of the next source
+%   outward that has one (fovea -> confocal -> split), then inward.
 %
-%   The default bands follow the prior analysis (retinaTOMEAnalysis): the
-%   foveal map near the fovea, confocal to 1.5°, split detection beyond,
-%   with the gaps of that analysis closed. They are a choice, not a
-%   result, and should be revisited.
+%   Default bands (chosen 2026-12-21 from 47 subjects): the fovea map's
+%   density peak lies at a median 0.31° and the confocal map's at 0.53°;
+%   beyond 0.6° fovea and confocal agree within ~10%. Confocal and split
+%   agree best from 1.5° to 3° (confocal 5-8% higher) and diverge beyond
+%   3°; inside 1° split reads low.
 %
 % Inputs:
 %   gridMaps              - Struct with fields fovea, confocal, split. Each
@@ -34,15 +41,20 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %   yDeg                  - Column vector. Grid y, degrees.
 %
 % Optional key/value pairs:
-%   foveaMaxDeg           - Scalar. Outer edge of the fovea band, degrees.
-%   splitMinDeg           - Scalar. Inner edge of the split band, degrees.
-%   fillGaps              - Logical. Fill points missing from their band's
-%                           source with another source.
+%   foveaMaxDeg           - Scalar. Fovea/confocal boundary, degrees.
+%   splitMinDeg           - Scalar. Confocal/split boundary, degrees.
+%   foveaBlendDeg         - Scalar. Half-width of the fovea/confocal
+%                           cross-fade, degrees.
+%   splitBlendDeg         - Scalar. Half-width of the confocal/split
+%                           cross-fade, degrees.
+%   fillGaps              - Logical. Fill points that have no value with
+%                           another source.
 %
 % Outputs:
 %   combined              - Matrix. Combined density on the grid.
 %   sourceMap             - Matrix of uint8. The source of each value:
-%                           0 none, 1 fovea, 2 confocal, 3 split.
+%                           0 none, 1 fovea, 2 confocal, 3 split,
+%                           4 fovea/confocal blend, 5 confocal/split blend.
 %
 % Examples:
 %{
@@ -55,13 +67,16 @@ arguments
     gridMaps (1,1) struct
     xDeg (1,:) double
     yDeg (:,1) double
-    options.foveaMaxDeg (1,1) double {mustBeNonnegative} = 0.75
-    options.splitMinDeg (1,1) double {mustBeNonnegative} = 1.5
+    options.foveaMaxDeg (1,1) double {mustBeNonnegative} = 0.6
+    options.splitMinDeg (1,1) double {mustBeNonnegative} = 2
+    options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0.1
+    options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0.5
     options.fillGaps (1,1) logical = false
 end
 
-if options.splitMinDeg < options.foveaMaxDeg
-    error('combineAOMaps:bands', 'splitMinDeg must be >= foveaMaxDeg');
+if options.splitMinDeg - options.splitBlendDeg < ...
+        options.foveaMaxDeg + options.foveaBlendDeg
+    error('combineAOMaps:bands', 'The two blend zones overlap');
 end
 
 sources = ["fovea","confocal","split"];
@@ -77,25 +92,38 @@ for ss = 1:3
     end
 end
 
-% The band each grid point belongs to
-band = ones(gridSize);
-band(ecc >= options.foveaMaxDeg) = 2;
-band(ecc >= options.splitMinDeg) = 3;
+% Weight of each source at each grid point. wF and wS are the weights of
+% the outer source across the two boundaries.
+wF = rampWeight(ecc, options.foveaMaxDeg, options.foveaBlendDeg);
+wS = rampWeight(ecc, options.splitMinDeg, options.splitBlendDeg);
+W = cat(3, 1 - wF, wF .* (1 - wS), wS);
 
-combined = nan(gridSize);
+% Weighted mean over the sources that have a value, so that where one of
+% two blended sources is missing the other is used alone
+valid = ~isnan(stack);
+W(~valid) = 0;
+wSum = sum(W, 3);
+stack(~valid) = 0;
+combined = sum(W .* stack, 3) ./ wSum;
+combined(wSum == 0) = NaN;
+
+% Label the source of each value
 sourceMap = zeros(gridSize, 'uint8');
-for ss = 1:3
-    inBand = band == ss & ~isnan(stack(:,:,ss));
-    layer = stack(:,:,ss);
-    combined(inBand) = layer(inBand);
-    sourceMap(inBand) = ss;
-end
+used = W > 0;
+sourceMap(used(:,:,1)) = 1;
+sourceMap(used(:,:,2)) = 2;
+sourceMap(used(:,:,3)) = 3;
+sourceMap(used(:,:,1) & used(:,:,2)) = 4;
+sourceMap(used(:,:,2) & used(:,:,3)) = 5;
 
 if options.fillGaps
+    band = ones(gridSize);
+    band(ecc >= options.foveaMaxDeg) = 2;
+    band(ecc >= options.splitMinDeg) = 3;
+    stack(~valid) = NaN;
     for ss = 1:3
         % Outward first, then inward
-        order = [ss+1:3, ss-1:-1:1];
-        for oo = order
+        for oo = [ss+1:3, ss-1:-1:1]
             layer = stack(:,:,oo);
             fill = band == ss & isnan(combined) & ~isnan(layer);
             combined(fill) = layer(fill);
@@ -104,4 +132,16 @@ if options.fillGaps
     end
 end
 
+end
+
+
+%% Local functions
+
+function w = rampWeight(ecc, boundary, halfWidth)
+% 0 inside boundary-halfWidth, 1 beyond boundary+halfWidth, linear between
+if halfWidth == 0
+    w = double(ecc >= boundary);
+else
+    w = min(max((ecc - (boundary - halfWidth)) / (2*halfWidth), 0), 1);
+end
 end

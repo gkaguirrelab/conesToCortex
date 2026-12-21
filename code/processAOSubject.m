@@ -43,6 +43,8 @@ function out = processAOSubject(subject, options)
 %   outlierFactor         - Scalar. Passed to cleanDensityMap.
 %   foveaMaxDeg           - Scalar. Passed to combineAOMaps.
 %   splitMinDeg           - Scalar. Passed to combineAOMaps.
+%   foveaBlendDeg         - Scalar. Passed to combineAOMaps.
+%   splitBlendDeg         - Scalar. Passed to combineAOMaps.
 %   fillGaps              - Logical. Passed to combineAOMaps.
 %   showFigure            - Logical. Make the diagnostic figure visible.
 %
@@ -78,8 +80,10 @@ arguments
     options.stepDeg (1,1) double {mustBePositive} = 0.025
     options.maxEccDeg (1,1) double {mustBePositive} = 12
     options.outlierFactor (1,1) double = 2.5
-    options.foveaMaxDeg (1,1) double = 0.75
-    options.splitMinDeg (1,1) double = 1.5
+    options.foveaMaxDeg (1,1) double = 0.6
+    options.splitMinDeg (1,1) double = 2
+    options.foveaBlendDeg (1,1) double = 0.1
+    options.splitBlendDeg (1,1) double = 0.5
     options.fillGaps (1,1) logical = false
     options.showFigure (1,1) logical = false
 end
@@ -135,7 +139,8 @@ end
 % 6. Combine
 [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, ...
     foveaMaxDeg = options.foveaMaxDeg, splitMinDeg = options.splitMinDeg, ...
-    fillGaps = options.fillGaps);
+    foveaBlendDeg = options.foveaBlendDeg, ...
+    splitBlendDeg = options.splitBlendDeg, fillGaps = options.fillGaps);
 
 out = struct('subject', subject, 'eye', maps.eye, ...
     'pixelsPerDeg', ppd, 'micronsPerDeg', maps.micronsPerDeg, ...
@@ -287,15 +292,20 @@ for mm = 1:4
         prof = accumarray(bin(ok), vals(ok), [numel(mid) 1], @median, NaN);
         plot(ax, mid, prof, '-', 'Color', colors(ss,:), 'LineWidth', 1.5);
     end
-    xline(ax, out.options.foveaMaxDeg, ':k');
-    xline(ax, out.options.splitMinDeg, ':k');
+    o = out.options;
+    xregion(ax, o.foveaMaxDeg + [-1 1]*o.foveaBlendDeg, 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
+    xregion(ax, o.splitMinDeg + [-1 1]*o.splitBlendDeg, 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
+    Mc = out.combined; selC = inWedge & ~isnan(Mc);
+    binC = discretize(ecc(selC), edges); valsC = Mc(selC); okC = ~isnan(binC);
+    plot(ax, mid, accumarray(binC(okC), valsC(okC), [numel(mid) 1], @median, NaN), ...
+        'k:', 'LineWidth', 1.5);
     set(ax, 'YScale', 'log', 'XScale', 'log');
     xlim(ax, [0.2 max(x)]); ylim(ax, [500 20000]);
     grid(ax, 'on');
     xlabel(ax, 'eccentricity (deg)'); ylabel(ax, 'cones/deg^2');
     title(ax, merNames(mm) + " ±15°");
     if mm == 1
-        legend(ax, srcNames, 'Location', 'southwest');
+        legend(ax, [srcNames "combined"], 'Location', 'southwest');
     end
 end
 end

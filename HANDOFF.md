@@ -21,7 +21,7 @@ Last updated: 2026-12-21
 | `findFoveaCenter` | Center of the ring of peak density by circle fit to per-ray maxima |
 | `resampleMapToDegrees` | Block-average + interpolate onto a fovea-centred degree grid; mirrors OS |
 | `cleanDensityMap` | Trim edges, ring-median outlier filter, mask inside density ridge |
-| `combineAOMaps` | Eccentricity bands: fovea < 0.75°, confocal 0.75–1.5°, split ≥ 1.5° |
+| `combineAOMaps` | Eccentricity bands with linear cross-fades: fovea → confocal at 0.6° (±0.1°), confocal → split at 2° (±0.5°) |
 | `processAOSubject` | Runs all of the above for one subject; diagnostic figure |
 
 Grid: 0.025° spacing, ±12°, rows superior→inferior, columns temporal→nasal,
@@ -58,10 +58,30 @@ all three maps, and includes the fovea map.
 - Confocal and split agree beyond ~1.5° (confocal ~5–10% higher); split
   underestimates inside ~1°.
 
+## Band decision (2026-12-21, user)
+
+Survey of 47 subjects (all with matching canvases; `results/bandSurvey.png`):
+
+- Density ridge: fovea map median 0.31° (IQR 0.28–0.36), confocal 0.53°
+  (0.45–0.59). Fovea patch reaches a median 0.85° (0.64–1.31).
+- Fovea/confocal: 1.5× at 0.4°, 1.14× at 0.6°, ~1.1× beyond.
+- Confocal/split: 1.2× at 0.5°, 1.05–1.08× from 1.5° to 3°, 1.12–1.20× at
+  4–6° (probably rods in confocal).
+- Ring-fit center vs stored `fovea_coords`: median 0.05°, 90th pct 0.12°;
+  largest 11065_OS 0.28°, 11098_OS 0.22°, 11064_OS 0.18°; check these.
+
+User chose: switch fovea → confocal at 0.6° and confocal → split at 2°,
+with linear blends of ±0.1° and ±0.5°. No rescaling between sources, so
+the ~5–10% offsets remain, spread across the blend zones.
+
 ## Next steps
 
-1. User decisions (below), then tune the fovea-map handling (perhaps no edge
-   trimming for the fovea patch, whose edge is a crop, not a montage edge).
+1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
+   it lets pre-peak values (~3000 at 0.2–0.35°, below confocal) into the
+   combined map. Consider rejecting fovea values that fall below the
+   confocal value at the same point, or a stricter ridge criterion. Some
+   subjects (e.g. 11028_OD, confocal ridge 0.73°) leave a gap between the
+   fovea data and the confocal ridge.
 2. Run on all subjects with complete, matching data; review the figures,
    especially center estimates (compare with stored coords and the three
    prior hand-picked overrides).
@@ -74,7 +94,5 @@ all three maps, and includes the fovea map.
 
 ## Open questions for the user
 
-- Combination bands (currently fovea < 0.75°, confocal 0.75–1.5°, split
-  ≥ 1.5°), and whether to keep the fovea map given how little it adds.
 - Whether 11051's spectacle-magnification correction still applies.
 - Form and location of the cortical data when it arrives.
