@@ -1,2 +1,91 @@
 # conesToCortex
-Relate cone density maps to cortical magnification
+
+Relate individual variation in retinal cone density to individual variation
+in cortical magnification.
+
+## Overview
+
+Fifty healthy participants in the Human Connectome Project (TOME) had
+adaptive optics scanning light ophthalmoscope imaging of one eye. Confocal
+and split-detection montages were built and analyzed with an automated cone
+density algorithm ([Cooper et al. 2019, TVST](https://tvst.arvojournals.org/view/journals/tvst/8/5/article-p26.xml)).
+Some measurements from this cohort have been reported
+([Sci Rep 2024](https://www.nature.com/articles/s41598-024-74274-y)).
+The confocal images were analyzed with two parameter sets, one tuned for
+density near the fovea and one for the peripheral field. The same people had
+fMRI retinotopic mapping, from which cortical retinotopic maps were made.
+
+## Aims
+
+1. **Combine retinal maps.** Align the confocal, foveal confocal and
+   split-detection density maps of each subject and combine them into one map
+   that uses each source where it is reliable.
+2. **Model cone density.** Fit a parametric model to the polar form of the
+   combined map that captures change in density with eccentricity and polar
+   angle.
+3. **Cortical magnification.** Process the retinotopic maps to estimate
+   cortical magnification within and across visual areas.
+4. **Relate retina to cortex.** Relate individual variation in cone density
+   to individual variation in cortical magnification.
+
+## Data
+
+Data live in the lab Dropbox at `TOME_c2cx/` and are read-only.
+
+```
+TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
+    confocal/Results_foveated/*_confocal_Fouriest_Result.mat   peripheral confocal
+    confocal/Results_fovea_map/<subject>_<eye>_Fovea.mat        foveal confocal
+    split detection/Results_foveated/*_split_Fouriest_Result.mat
+```
+
+- 50 subjects; 11018_OS lacks the peripheral confocal result and 11052_OD
+  lacks the fovea map.
+- Peripheral results contain `density_map` (cones/deg²) on the montage
+  canvas, with `foveamask`, `fovea_coords`, `pixelsperdegree`,
+  `micronsperdegree` and `axiallength`.
+- Fovea results contain `densim`, a density map on the full canvas that is
+  non-zero only in the foveal patch. Units and canvas size differ for at
+  least one subject (see `HANDOFF.md`).
+- Cortical retinotopic data will be added to `TOME_c2cx/` later.
+
+## Repository layout
+
+```
+code/       MATLAB functions and scripts
+results/    analysis outputs (git-ignored)
+CLAUDE.md   working notes for Claude Code
+HANDOFF.md  current state and next steps
+```
+
+## Requirements
+
+MATLAB R2026b with the Image Processing, Optimization, Statistics and
+Signal Processing toolboxes. The spectacle-magnification correction for
+subject 11051 used `createSceneGeometry` from gkaModelEye in the prior code.
+
+## Prior code
+
+`retinaTOMEAnalysis/code/coneDensity` performed aims 1 and 2. It is the
+reference for this project, not a dependency. In brief:
+
+- `processDensityMaps.m`: for each subject and source, loads the map,
+  corrects 11051 for its −8.5 D spectacle lens, finds the foveal centre from
+  the density ring (`findRingCenter`), pads to an 18000-pixel square
+  centred on the fovea, removes values above a multiple of a reference
+  density curve, down-samples by 0.05, mirrors OS eyes, converts to polar
+  form (`convertImageMapToPolarMap` → `ImToPolar`), removes the
+  falling-density region inside the parafoveal peak (confocal and split),
+  and keeps the central blob of the fovea map.
+- `fitModelToAllData.m`: builds a composite polar map per subject from
+  confocal data at 0.75–1.5° and split-detection data beyond 1.75°
+  (the fovea map was prepared but not yet used), fits the group mean, then
+  fits each subject with a reduced model.
+- `coneDensityModel.m` / `fitDensitySurface.m`: density is a sum of two
+  exponentials in eccentricity, multiplied by (1 + polar modulation). The
+  modulation is a sum of cos/sin at 1 cycle, cos at 2 and cos at 4 cycles
+  around the circle, each scaled by a gamma function of eccentricity and
+  phase-shifted (20 parameters). The reduced per-subject model keeps the
+  group polar shape and fits the exponentials, an overall polar gain and a
+  rotation.
+- `polarModelFigures.m`, `groupModelFitFigures.m`: figures.
