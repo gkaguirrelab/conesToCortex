@@ -3,13 +3,13 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %
 % Syntax:
 %   combined = combineAOMaps(gridMaps, xDeg, yDeg)
-%   [combined, sourceMap] = combineAOMaps(..., foveaMaxDeg = 0.6, ...
-%       splitMinDeg = 2)
+%   [combined, sourceMap] = combineAOMaps(..., foveaMaxDeg = 0.55, ...
+%       splitMinDeg = 3)
 %
 % Description:
 %   Builds one density map from cleaned, fovea-centered maps of the three
-%   sources. Each source is used in one band of eccentricity, with a linear
-%   cross-fade across each boundary:
+%   sources. Each source is used in one band of eccentricity, optionally
+%   with a linear cross-fade across each boundary:
 %
 %       fovea      ecc < foveaMaxDeg
 %       confocal   foveaMaxDeg <= ecc < splitMinDeg
@@ -27,11 +27,16 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %   point that still has no value takes the value of the next source
 %   outward that has one (fovea -> confocal -> split), then inward.
 %
-%   Default bands (chosen 2026-12-21 from 47 subjects): the fovea map's
-%   density peak lies at a median 0.31° and the confocal map's at 0.53°;
-%   beyond 0.6° fovea and confocal agree within ~10%. Confocal and split
-%   agree best from 1.5° to 3° (confocal 5-8% higher) and diverge beyond
-%   3°; inside 1° split reads low.
+%   Default bands (chosen 2026-12-21): hard switches at 0.55° and 3°, with
+%   no rescaling of any modality. The working assumption is that true
+%   density falls as a power of eccentricity (a straight line in log-log),
+%   with the fovea map authoritative nearest the fovea, confocal at middle
+%   and split detection at larger eccentricities. Across 46 subjects,
+%   these edges made the combined profile between 0.35° and 6° straightest
+%   in log-log (mean RMS 0.025 log10 units; any split edge from about 2.2°
+%   to 3.6° does about as well). Discontinuities at the band edges are
+%   acceptable. Blending (foveaBlendDeg, splitBlendDeg) is available but
+%   off by default.
 %
 % Inputs:
 %   gridMaps              - Struct with fields fovea, confocal, split. Each
@@ -67,10 +72,10 @@ arguments
     gridMaps (1,1) struct
     xDeg (1,:) double
     yDeg (:,1) double
-    options.foveaMaxDeg (1,1) double {mustBeNonnegative} = 0.6
-    options.splitMinDeg (1,1) double {mustBeNonnegative} = 2
-    options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0.1
-    options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0.5
+    options.foveaMaxDeg (1,1) double {mustBeNonnegative} = 0.55
+    options.splitMinDeg (1,1) double {mustBeNonnegative} = 3
+    options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0
+    options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0
     options.fillGaps (1,1) logical = false
 end
 

@@ -21,7 +21,7 @@ Last updated: 2026-12-21
 | `findFoveaCenter` | Center of the ring of peak density by circle fit to per-ray maxima |
 | `resampleMapToDegrees` | Block-average + interpolate onto a fovea-centred degree grid; mirrors OS |
 | `cleanDensityMap` | Trim edges, ring-median outlier filter, mask inside density ridge |
-| `combineAOMaps` | Eccentricity bands with linear cross-fades: fovea → confocal at 0.6° (±0.1°), confocal → split at 2° (±0.5°) |
+| `combineAOMaps` | Hard eccentricity bands: fovea < 0.55°, confocal 0.55–3°, split ≥ 3°; no rescaling |
 | `processAOSubject` | Runs all of the above for one subject; diagnostic figure |
 
 Grid: 0.025° spacing, ±12°, rows superior→inferior, columns temporal→nasal,
@@ -70,18 +70,38 @@ Survey of 47 subjects (all with matching canvases; `results/bandSurvey.png`):
 - Ring-fit center vs stored `fovea_coords`: median 0.05°, 90th pct 0.12°;
   largest 11065_OS 0.28°, 11098_OS 0.22°, 11064_OS 0.18°; check these.
 
-User chose: switch fovea → confocal at 0.6° and confocal → split at 2°,
-with linear blends of ±0.1° and ±0.5°. No rescaling between sources, so
-the ~5–10% offsets remain, spread across the blend zones.
+### Decision (user, 2026-12-21; supersedes an earlier 0.6°/2° blended choice)
+
+Principles from the user: discontinuities at band edges are acceptable;
+true density is assumed to fall smoothly with eccentricity; the fovea map is
+authoritative nearest the fovea, then confocal, then split; scaling between
+modalities is allowed if needed.
+
+Edge search (46 subjects, line fit to each combined ring-median profile,
+0.35–6°; script logic in the session, results in `results/bandFit.png`):
+
+| Model | Best edges (fovea→conf / conf→split) | Mean RMS (log10) |
+|---|---|---|
+| semi-log (exponential), no scaling | 0.50 / 4.2 | 0.081 |
+| log-log (power law), no scaling | 0.55 / 3.1 (flat 2.2–3.6) | 0.025 |
+| log-log, one scale per modality for all subjects (F ×0.88, S ×1.25) | 0.60 / 1.2 | 0.019 |
+| log-log, per-subject scaling | 0.65 / 1.2 | 0.016 |
+
+The data are much closer to a power law than an exponential. Scaling
+improves the fit only by using split from 1.2°, where it undercounts, and
+raising it 25%; per-subject scaling could absorb real individual
+differences. **Chosen: log-log criterion, no scaling, hard edges 0.55° and
+3°, the same for every subject.**
 
 ## Next steps
 
 1. Fovea-map ridge is unreliable on some rays: on 11028_OD temporal side
    it lets pre-peak values (~3000 at 0.2–0.35°, below confocal) into the
    combined map. Consider rejecting fovea values that fall below the
-   confocal value at the same point, or a stricter ridge criterion. Some
-   subjects (e.g. 11028_OD, confocal ridge 0.73°) leave a gap between the
-   fovea data and the confocal ridge.
+   confocal value at the same point, or a stricter ridge criterion. When a
+   subject's confocal ridge lies beyond 0.55° (e.g. 11028_OD, 0.73°) the
+   combined map has a gap there; consider extending the fovea band out to
+   the confocal ridge (ask the user).
 2. Run on all subjects with complete, matching data; review the figures,
    especially center estimates (compare with stored coords and the three
    prior hand-picked overrides).

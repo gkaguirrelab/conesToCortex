@@ -80,10 +80,10 @@ arguments
     options.stepDeg (1,1) double {mustBePositive} = 0.025
     options.maxEccDeg (1,1) double {mustBePositive} = 12
     options.outlierFactor (1,1) double = 2.5
-    options.foveaMaxDeg (1,1) double = 0.6
-    options.splitMinDeg (1,1) double = 2
-    options.foveaBlendDeg (1,1) double = 0.1
-    options.splitBlendDeg (1,1) double = 0.5
+    options.foveaMaxDeg (1,1) double = 0.55
+    options.splitMinDeg (1,1) double = 3
+    options.foveaBlendDeg (1,1) double = 0
+    options.splitBlendDeg (1,1) double = 0
     options.fillGaps (1,1) logical = false
     options.showFigure (1,1) logical = false
 end
@@ -293,8 +293,8 @@ for mm = 1:4
         plot(ax, mid, prof, '-', 'Color', colors(ss,:), 'LineWidth', 1.5);
     end
     o = out.options;
-    xregion(ax, o.foveaMaxDeg + [-1 1]*o.foveaBlendDeg, 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
-    xregion(ax, o.splitMinDeg + [-1 1]*o.splitBlendDeg, 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
+    xregion(ax, o.foveaMaxDeg + [-1 1]*max(o.foveaBlendDeg, 0.005), 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
+    xregion(ax, o.splitMinDeg + [-1 1]*max(o.splitBlendDeg, 0.02), 'FaceColor', [0.5 0.5 0.5], 'HandleVisibility', 'off');
     Mc = out.combined; selC = inWedge & ~isnan(Mc);
     binC = discretize(ecc(selC), edges); valsC = Mc(selC); okC = ~isnan(binC);
     plot(ax, mid, accumarray(binC(okC), valsC(okC), [numel(mid) 1], @median, NaN), ...
