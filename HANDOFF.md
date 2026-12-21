@@ -132,9 +132,11 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
 - 11002_OS: usable; the fovea map registers and converts, but after
   cleaning it contributes almost nothing (its ridge lies near the patch
   edge). Its ring-center offset (0.23°) is unreliable for the same reason.
-- 11018_OS: no confocal. Center from the split ring (looks good). With the
-  current bands nothing fills 0.55–3°, so the combined map has only the
-  fovea scraps and split beyond 3°. Needs a decision.
+- 11018_OS: no confocal. Center from the split ring (looks good). User
+  decision: when a subject has no confocal map, split is used from 1.5°
+  (`splitMinNoConfocalDeg`), leaving 0.55–1.5° empty apart from fovea
+  scraps. Its split arms show spikes at 5–8° that the outlier filter
+  (2.5× ring median) does not catch.
 
 ## Next steps
 
@@ -151,12 +153,13 @@ the group (~1.1); a wrong pixel scale would be off by k² ≈ 1.4–1.5.
 2. Run on all subjects with complete, matching data; review the figures,
    especially center estimates (compare with stored coords and the three
    prior hand-picked overrides).
-3. Edge cases: 11018_OS (no confocal: how to fill 0.55–3°), 11052_OD (no
-   fovea), 11051 spectacle magnification. Canvas mismatch and units are
-   handled.
-4. Confirm fundus-view orientation (superior up, nasal right for OD) from an
+3. Edge cases: 11052_OD (no fovea; runs, check figure), 11051 spectacle
+   magnification. Canvas mismatch, units and missing confocal are handled.
+4. Rerun all 50 subjects with the current code and review every figure
+   (spikes on peripheral arms, e.g. 11018_OS and 11074_OD confocal).
+5. Confirm fundus-view orientation (superior up, nasal right for OD) from an
    independent source; currently assumed.
-5. Aim 2: polar transform of the combined map and model fit.
+6. Aim 2: polar transform of the combined map and model fit.
 
 ## Open questions for the user
 

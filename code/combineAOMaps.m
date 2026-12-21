@@ -57,6 +57,11 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %                           cross-fade, degrees.
 %   splitBlendDeg         - Scalar. Half-width of the confocal/split
 %                           cross-fade, degrees.
+%   splitMinNoConfocalDeg - Scalar. Inner edge of the split band when the
+%                           subject has no confocal map (11018_OS).
+%                           Split undercounts close to the fovea but reads
+%                           within 5-8% of confocal from 1.5° to 3° in the
+%                           other subjects; 0.55-1.5° is left empty.
 %   extendFoveaMask       - Logical matrix on the grid, or [] (default).
 %                           Points where the fovea map is used even beyond
 %                           foveaMaxDeg, e.g. inside the confocal ridge.
@@ -84,8 +89,14 @@ arguments
     options.splitMinDeg (1,1) double {mustBeNonnegative} = 3
     options.foveaBlendDeg (1,1) double {mustBeNonnegative} = 0
     options.splitBlendDeg (1,1) double {mustBeNonnegative} = 0
+    options.splitMinNoConfocalDeg (1,1) double {mustBeNonnegative} = 1.5
     options.extendFoveaMask logical = logical([])
     options.fillGaps (1,1) logical = false
+end
+
+% Without a confocal map, split takes over from closer in
+if ~isfield(gridMaps, 'confocal') || isempty(gridMaps.confocal)
+    options.splitMinDeg = options.splitMinNoConfocalDeg;
 end
 
 if options.splitMinDeg - options.splitBlendDeg < ...
