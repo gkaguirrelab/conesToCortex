@@ -63,11 +63,15 @@ function out = processAOSubject(subject, options)
 %                           for the foveal map only.
 %   combinedMaxEccDeg     - Scalar. Passed to combineAOMaps as maxEccDeg.
 %   showFigure            - Logical. Make the diagnostic figure visible.
+%   applyExclusions       - Logical. Drop the source maps listed for this
+%                           subject in aoExclusions.
 %
 % Outputs:
 %   out                   - Struct with fields:
 %                             subject, eye, pixelsPerDeg, micronsPerDeg,
 %                             axialLength
+%                             excluded - string array of sources dropped
+%                                 by aoExclusions
 %                             center - [col row] used, on the canvas
 %                             centerEstimates - struct of the ring and
 %                                 stored centers, [col row]
@@ -109,11 +113,22 @@ arguments
     options.fillGaps (1,1) logical = false
     options.combinedMaxEccDeg (1,1) double = 7
     options.showFigure (1,1) logical = false
+    options.applyExclusions (1,1) logical = true
 end
 
 subject = string(subject);
 maps = loadAOMaps(subject, dataRoot = options.dataRoot);
 ppd = maps.pixelsPerDeg;
+
+% Hand-tuned exclusions (aoExclusions): a dropped map is treated as absent
+excluded = strings(0, 1);
+if options.applyExclusions
+    excl = aoExclusions(subject);
+    for jj = 1:height(excl)
+        maps.(excl.source(jj)) = [];
+        excluded(end+1, 1) = excl.source(jj); %#ok<AGROW>
+    end
+end
 
 % 2. Foveal center
 if ~isempty(maps.confocal)
@@ -179,7 +194,7 @@ end
     extendFoveaMask = extendMask, fillGaps = options.fillGaps, ...
     maxEccDeg = options.combinedMaxEccDeg);
 
-out = struct('subject', subject, 'eye', maps.eye, ...
+out = struct('subject', subject, 'eye', maps.eye, 'excluded', {excluded}, ...
     'pixelsPerDeg', ppd, 'micronsPerDeg', maps.micronsPerDeg, ...
     'axialLength', maps.axialLength, 'center', center, ...
     'centerEstimates', centerEstimates, 'foveaOffsetDeg', foveaOffsetDeg, ...

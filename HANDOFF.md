@@ -55,8 +55,11 @@ Aims 2–4 not started. README describes the pipeline for people.
 - **Standing permission:** general rules come first, but where they miss an
   obviously poor section of measurement, a hand-tuned per-subject exclusion
   is acceptable. Keep any such rules in one documented place, each with its
-  reason. Candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump,
-  11088_OD whole fovea map (recommended), 11065_OS fovea map (ambiguous).
+  reason. These live in `aoExclusions.m`; `processAOSubject` applies them
+  (`applyExclusions = false` to skip). Current: 11088_OD fovea map. Still
+  candidates: 11101_OD periphery, 11099_OD ~2.5° confocal bump, 11065_OS
+  fovea map (ambiguous). Region-level exclusions would need the function
+  extended (it drops whole source maps only).
 
 ## Findings
 
@@ -92,7 +95,7 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 1.03–1.11).
 
 1. **Fovea map inconsistent with the montage, probably wrong region or
-   misregistered (exclude):** 11088_OD. The fovea centre lies outside
+   misregistered (excluded 2026-12-21 via `aoExclusions`):** 11088_OD. The fovea centre lies outside
    the patch (0.08° below its edge). The patch has its own low "pit"
    (~3,000–4,000) at ~0.65° superior, where confocal shows no hole, and
    reads 1.5–1.6× confocal elsewhere; its ring cannot be fit. The leak
@@ -127,7 +130,10 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
   the montage (within the confocal band). The prior code hand-picked this
   subject's center.
 - 11002_OS: fovea map registers but contributes almost nothing.
-- 11052_OD: no fovea map. 11018_OS: no confocal map.
+- 11052_OD: no fovea map; 11088_OD: fovea map excluded (combined map
+  starts at 0.55°, profile RMS 0.015). 11018_OS: no confocal map.
+  `summary.csv` still holds 11088_OD's pre-exclusion row until the next
+  `runAOAllSubjects`; the other summaries are refreshed.
 - 11051: spectacle magnification (−8.5 D) not corrected; prior code scaled
   its maps with gkaModelEye `createSceneGeometry`.
 
