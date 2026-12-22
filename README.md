@@ -76,8 +76,9 @@ junction = summarizeFoveaJunction();  % foveaJunction.csv
 For each subject `processAOSubject`:
 
 1. loads the three density maps (`loadAOMaps`), rescaling fovea maps whose
-   canvas is an enlarged copy of the montage and converting cones/µm² to
-   cones/deg²;
+   canvas is an enlarged copy of the montage, converting cones/µm² to
+   cones/deg², and correcting 11051_OD for its −8.5 D spectacle lens
+   (`aoOpticsCorrection`);
 2. finds the foveal centre once, as the centre of a circle fit to the ring
    of peak density in the confocal map (`findFoveaCenter`), and uses it for
    all three maps;
@@ -97,8 +98,10 @@ reasoning behind each choice.
 ## Requirements
 
 MATLAB R2026b with the Image Processing, Optimization, Statistics and
-Signal Processing toolboxes. The spectacle-magnification correction for
-subject 11051 used `createSceneGeometry` from gkaModelEye in the prior code.
+Signal Processing toolboxes. The spectacle magnification for subject
+11051 (`aoOpticsCorrection`) was computed once with `createSceneGeometry`
+from gkaModelEye and is stored as a number, so gkaModelEye is not needed to
+run the code.
 
 ## Prior code
 

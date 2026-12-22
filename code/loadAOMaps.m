@@ -32,6 +32,12 @@ function maps = loadAOMaps(subject, options)
 %   session id in `prefix`), and micronsPerDeg = 291 * axialLength / 24,
 %   the relation Fouriest uses.
 %
+%   Optics. For a subject imaged through a spectacle lens
+%   (aoOpticsCorrection), the canvas is in the imaging system's degrees,
+%   which are M of the eye's own degrees (M = spectacle magnification).
+%   After loading, pixelsPerDeg is divided by M and every density map by
+%   M², so all outputs are in the eye's visual angle.
+%
 %   For most subjects the foveal map is on the same canvas, in cones/deg².
 %   For some (11002_OS, 11015_OD, 11018_OS) the foveal canvas is the
 %   montage canvas uniformly enlarged by a factor k (rows and columns agree
@@ -71,7 +77,10 @@ function maps = loadAOMaps(subject, options)
 %                                 the montage canvas size (1 if they match)
 %                             foveaUnitsConverted - true if the foveal map
 %                                 was converted from cones/µm²
-%                             pixelsPerDeg - canvas scale, 1/scaling
+%                             pixelsPerDeg - canvas scale, 1/scaling,
+%                                 divided by spectacleMagnification
+%                             spectacleMagnification - M from
+%                                 aoOpticsCorrection (1 for most)
 %                             axialLength - mm, the subject's row of lut
 %                             micronsPerDeg - 291 * axialLength / 24
 %                             sessionPixelsPerDeg - the subject's session
@@ -188,6 +197,19 @@ if row.hasFovea
     maps.foveaBox = box;
     maps.foveaScale = k;
     maps.foveaUnitsConverted = unitsConverted;
+end
+
+% Spectacle magnification: system degrees -> the eye's degrees
+corr = aoOpticsCorrection(subject);
+M = corr.magnification;
+maps.spectacleMagnification = M;
+if M ~= 1
+    maps.pixelsPerDeg = maps.pixelsPerDeg / M;
+    for src = ["confocal","split","fovea"]
+        if ~isempty(maps.(src))
+            maps.(src) = maps.(src) / M^2;
+        end
+    end
 end
 
 end

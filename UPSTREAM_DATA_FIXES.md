@@ -276,17 +276,24 @@ where the patch was placed and, in a few cases, what it contains.
 
 ## E. Optics
 
-### E1. Spectacle magnification not corrected
+### E1. Spectacle magnification
 
-- [ ] **11051** imaged through a −8.5 D spectacle lens (`lut` AL 26.05 mm).
-- **Problem:** the degree calibration does not account for the
-  magnification of the spectacle lens. The prior analysis
-  (`retinaTOMEAnalysis`) resized this subject's maps with gkaModelEye
-  `createSceneGeometry`.
-- **Fix upstream:** decide whether to correct at the source.
-- **Open question:** more generally, whether density in the imaging
-  system's degrees should be corrected for each eye's axial length or
-  refraction to give visual angle.
+- [ ] **11051_OD** imaged through a −8.5 D spectacle lens (`lut` AL
+  26.05 mm).
+- **Problem:** the degree calibration is in the imaging system's degrees
+  and does not account for the lens, whose spectacle magnification is
+  M = 0.8813 (gkaModelEye `createSceneGeometry`): one system degree covers
+  0.88° of the eye's visual angle. Uncorrected, this subject's density at
+  1° is 5th lowest of 50. The prior analysis (`retinaTOMEAnalysis`)
+  enlarged the map by 1/M and left density unchanged, which is the
+  opposite direction and does not rescale density.
+- **Fix upstream:** record the lens in the session metadata and either
+  correct the scale at the source or flag the session.
+- **Workaround here:** `aoOpticsCorrection` / `loadAOMaps` divide px/deg
+  by M and density by M² (eccentricity × 0.88, density × 1.29).
+- **Not needed for other subjects:** without an extra lens the system's
+  degrees are the eye's visual angle at its entrance pupil; axial length
+  matters only for distances in mm.
 
 ---
 

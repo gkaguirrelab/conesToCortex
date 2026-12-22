@@ -24,7 +24,7 @@ Aims 2–4 not started. README describes the pipeline for people.
 
 | Step | Function | What it does |
 |---|---|---|
-| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × the subject's own µm/deg² → cones/deg². Canvas scale 1/`scaling` (647.0 px/deg); axial length from the subject's `lut` row (see Scale fields). |
+| Load | `loadAOMaps` | Reads only needed variables. Confocal and split share a canvas. A fovea canvas that is a uniformly enlarged copy of the montage (11002_OS ×1.169, 11015_OD ×1.2455, 11018_OS ×1.229; top-left aligned) is resampled onto it; cones/µm² (all three of those) × the subject's own µm/deg² → cones/deg². Canvas scale 1/`scaling` (647.0 px/deg); axial length from the subject's `lut` row (see Scale fields). Spectacle magnification (`aoOpticsCorrection`, only 11051_OD, M = 0.8813): px/deg ÷ M, density ÷ M², so everything is in the eye's own degrees. |
 | Center | `findFoveaCenter` | Circle fit to the per-ray maxima of the ring of peak density in the confocal map (split if none), from the stored `fovea_coords`. One center for all three maps. |
 | Check | (in `processAOSubject`) | `foveaOffsetDeg`: the fovea map's own ring center minus the center used. Reported only. |
 | Grid | `resampleMapToDegrees` | Block-average + interpolate to a 0.025° grid, ±12°, fovea-centred; OS mirrored. Rows superior→inferior, columns temporal→nasal; polar angle 0° nasal, 90° superior. |
@@ -218,8 +218,17 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 - 11002_OS: fovea map registers but contributes almost nothing.
 - 11052_OD: no fovea map; 11088_OD: fovea map excluded (combined map
   starts at 0.55°, profile RMS 0.015). 11018_OS: no confocal map.
-- 11051: spectacle magnification (−8.5 D) not corrected; prior code scaled
-  its maps with gkaModelEye `createSceneGeometry`.
+- 11051_OD: imaged through a −8.5 D spectacle lens. Corrected
+  (user, 2026-12-22) with M = 0.8813 (gkaModelEye `createSceneGeometry`,
+  AL 26.05 mm): eccentricity × M, density ÷ M² (× 1.29). Before: density
+  at 1° 3,100 (5th lowest of 50), ring radius 0.35°; after: 3,645 (27th
+  of 50; group median 3,640), ring radius 0.31° (group range 0.17–0.73),
+  slope −0.81 → −0.82, fit RMS 0.020 → 0.018. The prior code
+  enlarged the map by 1/M and left density unchanged (opposite direction,
+  inconsistent). Reasoning: without an extra lens the system's degrees
+  are the eye's visual angle at its entrance pupil, so no other subject
+  needs an optics correction for angular measures; axial length matters
+  only for mm.
 
 ## Group summary (2026-12-21, `summarizeAOGroup`)
 
@@ -244,18 +253,14 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
-   whether to correct, as the prior code did with gkaModelEye
-   `createSceneGeometry`. More generally, whether density in system
-   degrees should be corrected for each eye's optics.
-2. **Fundus orientation:** confirm independently that montages show
+1. **Fundus orientation:** confirm independently that montages show
    superior up and, for OD, nasal right; currently assumed.
-3. Rerun `runAOAllSubjects()` once the exclusions settle, then
+2. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
-4. Optional: a per-direction fit as the quality metric in `overview.png`
+3. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
-5. **Modality steps for aim 2:** decide whether the model carries a
+4. **Modality steps for aim 2:** decide whether the model carries a
    per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
    confocal) or the maps stay as they are; the steps are visible in the
    group median.
@@ -267,7 +272,6 @@ parameters; the combined profiles here are closer to a power law, slope
 
 ## Open questions for the user
 
-- Whether 11051's spectacle-magnification correction still applies.
 - Form and location of the cortical data when it arrives.
 
 ## Upstream data problems
