@@ -84,7 +84,8 @@ For each subject `processAOSubject`:
    all three maps;
 3. resamples each map onto a fovea-centred grid in degrees (0.025°, ±12°),
    mirroring left eyes to pseudo right eyes (`resampleMapToDegrees`;
-   polar angle 0° nasal, 90° superior);
+   polar angle 0° nasal, 90° superior). The montages are in fundus view:
+   superior retina up and, for right eyes, nasal retina to the right;
 4. cleans each map (`cleanDensityMap`): edge trim, outlier and local-median
    filters, small-island removal, masking inside the ridge of peak density,
    and for the fovea map removal of values well below those farther out;

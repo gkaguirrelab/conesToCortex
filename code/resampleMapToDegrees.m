@@ -17,7 +17,8 @@ function [gridMap, xDeg, yDeg] = resampleMapToDegrees(densityMap, center, pixels
 %   Left eyes are mirrored so that all maps are in pseudo-right-eye
 %   coordinates. The montages are in fundus view (superior retina at the
 %   top of the canvas; for a right eye the optic disc, and so nasal
-%   retina, to the right of the fovea). On the output grid:
+%   retina, to the right of the fovea; confirmed by the user 2026-12-22).
+%   On the output grid:
 %       x > 0  nasal retina,     x < 0  temporal retina
 %       y > 0  superior retina,  y < 0  inferior retina
 %   so that polar angle atan2(y,x) is 0° nasal, 90° superior, 180°

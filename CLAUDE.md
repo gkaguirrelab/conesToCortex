@@ -75,7 +75,9 @@ wholesale. New code is written here. See README "Prior code" for a summary.
 - Use per-subject scale values from the data files rather than
   constants: 1/`scaling` for px/deg, and the subject's own `lut` row for
   axial length (µm/deg = 291 × AL / 24).
-- Left eyes (OS) are mirrored to pseudo right eyes before polar analysis.
+- Montages are in fundus view: superior retina up; for right eyes nasal
+  retina to the right (confirmed by the user). Left eyes (OS) are mirrored
+  to pseudo right eyes before polar analysis.
   State the polar-angle convention (0° = nasal, 90° = superior) in any
   function that uses it.
 

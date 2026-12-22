@@ -108,6 +108,14 @@ Aims 2–4 not started. README describes the pipeline for people.
 - The fovea-end misfits in `overview.png` (11064_OS, 11081_OS, 11057_OD,
   11078_OS) are largely an artefact of pooling all directions into one ring
   median near the fovea; per direction their junctions are typical.
+- **Montage orientation (2026-12-22):** fundus view, superior up, nasal
+  right for OD (confirmed by the user). The data agree: arm acquisition
+  order matches between OD and mirrored OS (superior > inferior > nasal >
+  temporal in 32/50; nasal before temporal in 32/50), so OS mirroring is
+  right; density is 12–20% higher along the horizontal axis (no 90°
+  rotation); superior > inferior beyond 2°, as one AO study reports
+  (PMC5770065). The files hold no location metadata (`fNames` carry only
+  video numbers).
 - **Scale and axial length (2026-12-21):** see "Scale fields" below.
 - Fovea-leak rule removed 491 of ~21,200 fovea points (2.3%): mostly
   11028_OD (91, temporal values inside the ridge, correctly removed) and
@@ -241,8 +249,7 @@ density at 1° median 3,640 (range 2,920–4,330); slope and level
 uncorrelated (r = −0.19, p = 0.2); RMS median 0.023. OD and OS alike.
 Anisotropy: horizontal/vertical 1.12–1.20 at 0.7–2°, 94% of subjects
 > 1 over 1–4°; nasal ≈ temporal (1.01); superior/inferior rises from 1.0
-inside 1.5° to 1.10–1.13 at 4–7° (depends on the unconfirmed
-orientation). Ring profiles at 0.75° and 1.5°: peaks on the horizontal
+inside 1.5° to 1.10–1.13 at 4–7°. Ring profiles at 0.75° and 1.5°: peaks on the horizontal
 meridian (+10–16%), troughs at the obliques (−8 to −15%, deepest
 superior-temporal ~120°). Beyond ~2.5° only the four arms have data.
 The band switches show in the group median: a step down at 0.55°
@@ -253,29 +260,12 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **Fundus orientation** (checked 2026-12-22, partly settled):
-   - No location metadata in the files: tile names (`fNames`) carry only
-     video numbers; `imbox` gives each tile's canvas position.
-   - Left/right mirroring is consistent: in pseudo-OD coordinates the arm
-     acquisition order (median video number per arm) is superior >
-     inferior > nasal > temporal in 18/27 OD and 14/23 OS, and nasal
-     before temporal in 32/50. A protocol defined on the instrument's
-     screen would give opposite orders after mirroring OS.
-   - No 90° rotation: density is 12–20% higher along the axis we call
-     horizontal (94% of subjects), the known horizontal streak.
-   - Up = superior is supported weakly: superior > inferior by ~10% beyond
-     2° here, as one flood-illumination AO study reports
-     (PMC5770065); nasal ≈ temporal here and there.
-   - Not settled: absolute nasal vs temporal (a global left-right flip of
-     every montage would not change any of the above). Vessel shadows in
-     `blendedim` are swamped by tile-to-tile shading at this scale. Needs
-     the imaging lab's display convention (user to confirm).
-2. Rerun `runAOAllSubjects()` once the exclusions settle, then
+1. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
-3. Optional: a per-direction fit as the quality metric in `overview.png`
+2. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
-4. **Modality steps for aim 2:** decide whether the model carries a
+3. **Modality steps for aim 2:** decide whether the model carries a
    per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
    confocal) or the maps stay as they are; the steps are visible in the
    group median.
