@@ -28,7 +28,7 @@ Aims 2–4 not started. README describes the pipeline for people.
 | Center | `findFoveaCenter` | Circle fit to the per-ray maxima of the ring of peak density in the confocal map (split if none), from the stored `fovea_coords`. One center for all three maps. |
 | Check | (in `processAOSubject`) | `foveaOffsetDeg`: the fovea map's own ring center minus the center used. Reported only. |
 | Grid | `resampleMapToDegrees` | Block-average + interpolate to a 0.025° grid, ±12°, fovea-centred; OS mirrored. Rows superior→inferior, columns temporal→nasal; polar angle 0° nasal, 90° superior. |
-| Clean | `cleanDensityMap` | Edge trim 0.1°; ring-median outliers (2.5×, beyond 1°); local median of the detrended map (1.25×, 0.5° radius, beyond 1°); islands < 1 deg² (confocal, split only); mask inside the ridge of peak density (confocal, fovea); fovea only: drop values < 0.8× the fovea or cleaned confocal value farther out in the same 10° sector, and fragments < 0.01 deg². |
+| Clean | `cleanDensityMap` | Edge trim 0.1°; ring-median outliers (2.5×, beyond 1°); local median of the detrended map (1.25×, 0.5° radius, beyond 1°); islands < 1 deg² (confocal, split only); mask inside the ridge of peak density (confocal, fovea), or inside 0.2° if no ray has a ridge; fovea only: drop values < 0.8× the fovea or cleaned confocal value farther out in the same 10° sector, and fragments < 0.01 deg². |
 | Combine | `combineAOMaps` | Fovea < 0.55° (and out to the confocal ridge where that is farther); confocal 0.55–3°; split 3–7° (from 1.5° when there is no confocal map); nothing beyond 7°; no rescaling; hard switches. |
 
 ## Decisions (all by the user, 2026-12-21)
@@ -144,11 +144,21 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 3. **Patch placed off the fovea, but registered and consistent
    (keep; coverage only):** 11081_OS (centre at the patch corner),
    11094_OD, 11060_OS (centre ≤ 0.09° from an edge).
-4. **Different output: no central pit, smooth peak at the centre:**
-   11067_OD, 11075_OS, 11084_OD, 11086_OD (11095_OD partly). Ridge
-   finding fails or is unstable; 11075_OS reads ~1.27× confocal. Possibly
-   a different setting in the fovea pass; plausible data, but the inner
-   masking treats them like the others.
+4. **No central pit (measured 2026-12-22):** density within 0.1° of the
+   centre ≥ 0.82 of the map's maximum in 11064_OS, 11069_OS, 11067_OD,
+   11095_OD, 11097_OD, 11084_OD, 11102_OD, 11093_OS, 11081_OS, 11094_OD
+   (and 11065_OS, excluded); the other 38 are at 0.22–0.61 (11075_OS 0.37
+   and 11086_OD 0.42 do have pits, despite the earlier visual list). They
+   do not resolve the centre: density levels off at 7,400–11,600
+   cones/deg², rising only 2–36% from 0.3° inward, and they read like the
+   pit maps at 0.2–0.3° against each subject's outer power law. Same file
+   variables as the pit maps. Most have a ridge at 0.21–0.29° in some
+   directions and are masked as usual; in 11067_OD and 11084_OD no ray has
+   a ridge, so nothing was masked (≈400 grid points inside 0.3°, down to
+   the centre). Fix (user, 2026-12-22): if no ray has a ridge, mask inside
+   0.2° (`cleanDensityMap`, `info.ridgeFallback`). It fires for those two
+   fovea maps and 11093_OS's confocal map (which has no data inside 0.2°
+   anyway). Profile fits (0.35–7°) are unchanged.
 5. **Saved on a scaled canvas in cones/µm² (corrected in loadAOMaps):**
    11002_OS, 11015_OD, 11018_OS. 11015_OD read lowest of all relative to
    confocal (0.83–0.89×) until the own-axial-length fix; now 0.95–1.00×.
@@ -234,22 +244,18 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
-   11086_OD, partly 11095_OD): decide whether the inner-ridge masking
-   should treat them differently; they may resolve the centre better than
-   the others.
-2. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
+1. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
    whether to correct, as the prior code did with gkaModelEye
    `createSceneGeometry`. More generally, whether density in system
    degrees should be corrected for each eye's optics.
-3. **Fundus orientation:** confirm independently that montages show
+2. **Fundus orientation:** confirm independently that montages show
    superior up and, for OD, nasal right; currently assumed.
-4. Rerun `runAOAllSubjects()` once the exclusions settle, then
+3. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
-5. Optional: a per-direction fit as the quality metric in `overview.png`
+4. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
-6. **Modality steps for aim 2:** decide whether the model carries a
+5. **Modality steps for aim 2:** decide whether the model carries a
    per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
    confocal) or the maps stay as they are; the steps are visible in the
    group median.

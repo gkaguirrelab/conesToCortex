@@ -43,7 +43,11 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %      ridgeMaxEccDeg is found. A ray whose maximum is at either end of
 %      its data has no ridge; its value is filled from neighboring rays.
 %      The ridge eccentricities are smoothed across angle (circular moving
-%      median) and every value inside the ridge is set to NaN.
+%      median) and every value inside the ridge is set to NaN. If no ray
+%      has a ridge (density keeps rising inward, as in fovea maps that
+%      level off at the centre instead of dipping), values inside
+%      ridgeMinEccDeg are set to NaN instead and info.ridgeFallback is
+%      true.
 %
 %   4. Inward leaks (off by default; used for the foveal map). Inside the
 %      ridge density is underestimated, and the angular smoothing of the
@@ -109,7 +113,8 @@ function [cleanMap, info] = cleanDensityMap(gridMap, xDeg, yDeg, options)
 %   info                  - Struct: nEdge, nOutliers, nLocal, nIsland,
 %                           nLeak, nFragment (and the matching masks),
 %                           ridgeAngleDeg, ridgeEccDeg (after filling and
-%                           smoothing), and the logical masks edgeMask,
+%                           smoothing), ridgeFallback (true if no ray
+%                           had a ridge), and the logical masks edgeMask,
 %                           outlierMask, localMask, islandMask and
 %                           centerMask.
 %
@@ -207,6 +212,7 @@ end
 centerMask = false(size(gridMap));
 ridgeAngleDeg = 0 : options.angleStepDeg : 360 - options.angleStepDeg;
 ridgeEccDeg = nan(size(ridgeAngleDeg));
+ridgeFallback = false;
 if options.maskCenter
     rayEcc = 0 : stepDeg/2 : options.ridgeMaxEccDeg;
     [E, A] = meshgrid(rayEcc, deg2rad(ridgeAngleDeg));
@@ -239,6 +245,11 @@ if options.maskCenter
     ridgeSmooth = fillmissing([ridgeSmooth ridgeSmooth ridgeSmooth], 'linear');
     ridgeSmooth = ridgeSmooth(nA+1 : 2*nA);
     ridgeEccDeg = ridgeSmooth;
+    % No ridge on any ray: fall back to the start of the search
+    if all(isnan(ridgeEccDeg))
+        ridgeEccDeg(:) = options.ridgeMinEccDeg;
+        ridgeFallback = true;
+    end
     % Ridge eccentricity at each grid point's polar angle
     theta = mod(rad2deg(atan2(Y, X)), 360);
     ridgeAtPixel = interp1([ridgeAngleDeg 360], ...
@@ -289,7 +300,7 @@ info = struct('nEdge', nnz(edgeMask), 'nOutliers', nnz(outlierMask), ...
     'nLeak', nnz(leakMask), 'leakMask', leakMask, ...
     'nFragment', nnz(fragmentMask), 'fragmentMask', fragmentMask, ...
     'ridgeAngleDeg', ridgeAngleDeg, 'ridgeEccDeg', ridgeEccDeg, ...
-    'edgeMask', edgeMask, 'outlierMask', outlierMask, 'centerMask', centerMask);
+    'ridgeFallback', ridgeFallback, 'edgeMask', edgeMask, 'outlierMask', outlierMask, 'centerMask', centerMask);
 
 end
 

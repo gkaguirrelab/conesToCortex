@@ -5,9 +5,10 @@ A to-do list of problems found in the Fouriest cone-density results in
 the source. Until that happens, this repository works with the files as
 they are; each item says how the code here currently copes.
 
-Compiled 2026-12-21 from the aim 1 work in this repository (see `HANDOFF.md`
-for the full analysis). Numbers come from `results/aoMaps/` (`summary.csv`,
-`foveaQuality.csv`, `foveaJunction.csv`, `profileFits.csv`). Eccentricities
+Compiled 2026-12-21, updated 2026-12-22, from the aim 1 work in this
+repository (see `HANDOFF.md` for the full analysis). Numbers come from
+`results/aoMaps/` (`summary.csv`, `foveaQuality.csv`, `foveaJunction.csv`,
+`profileFits.csv`). Eccentricities
 and polar angles are on the fovea-centred grid, with left eyes mirrored to
 pseudo right eyes: 0° nasal, 90° superior, 180° temporal, 270° inferior.
 
@@ -151,18 +152,29 @@ where the patch was placed and, in a few cases, what it contains.
 - **Workaround here:** the data are used where they exist, except
   11065_OS, whose fovea map is excluded (`aoExclusions`).
 
-### C3. Fovea maps that look different (no central pit)
+### C3. Fovea maps with no central pit
 
-- [ ] **Affected:** 11067_OD, 11075_OS, 11084_OD, 11086_OD; partly
-  11095_OD.
-- **Problem:** most fovea maps show a central pit (Fouriest
-  underestimates the smallest foveal cones) inside a ring of peak density.
-  These instead show a smooth peak at the centre. The ring of peak density
-  cannot be found in 11067_OD and 11084_OD; 11075_OS reads ~1.27× confocal
-  where both exist. This suggests different settings in the fovea pass.
-- **Fix upstream:** confirm the fovea-pass settings for these subjects
-  and rerun with the common settings, or document why they differ.
-- **Workaround here:** treated like the others.
+- [ ] **Affected** (density within 0.1° of the centre at least 0.82 of the
+  map's highest value; the other 38 maps are at 0.22–0.61): 11064_OS,
+  11069_OS, 11067_OD, 11095_OD, 11097_OD, 11084_OD, 11102_OD, 11093_OS,
+  11081_OS, 11094_OD, and 11065_OS (excluded, C2). 11075_OS and 11086_OD,
+  listed here earlier by eye, do have a pit (0.37 and 0.42).
+- **Problem:** instead of a pit inside a ring of peak density, density
+  levels off towards the centre at 7,400–11,600 cones/deg², rising only
+  2–36% between 0.3° and the centre. A resolved fovea would rise several
+  fold over that range, and these values are at or below published peak
+  foveal densities, so these maps do not resolve the centre either; they
+  only fail differently. The files have the same variables and layout as
+  the pit maps, so the cause is not visible from them. In 11067_OD and
+  11084_OD density rises all the way in, so no ring of peak density can be
+  found at all.
+- **Fix upstream:** check whether the fovea pass for these subjects used
+  different settings (ROI size, smoothing) or different image quality at
+  the centre, and document or harmonize.
+- **Workaround here:** treated like the others; where no ring of peak
+  density is found in any direction (11067_OD, 11084_OD), fovea values
+  inside 0.2° are dropped (`cleanDensityMap`), which is where the other
+  subjects' fovea data begin.
 
 ### C4. Fovea map ring fit fails
 
@@ -177,7 +189,11 @@ where the patch was placed and, in a few cases, what it contains.
 
 - [ ] **Affected:** 11087_OD 1.65×, 11028_OD 1.41×, 11043_OD 1.29×,
   11062_OS 1.27× (fovea/confocal where both cleaned maps have values;
-  typical 1.05×, IQR 1.03–1.11).
+  typical 1.05×, IQR 1.03–1.11). Measured instead against each subject's
+  confocal + split power law (0.75–7°) carried inward, the highest are
+  11065_OS +0.18 log10 (excluded), 11064_OS +0.16, 11062_OS +0.15,
+  11018_OS +0.15, 11068_OD +0.14, 11043_OD +0.13 (median +0.04, IQR 0.00
+  to +0.08).
 - **Problem:** possibly an overestimate in the fovea pass, but the
   confocal map may also underestimate near its own ring of peak density.
   11028_OD also has a large region of low values on its temporal side.
@@ -234,7 +250,20 @@ where the patch was placed and, in a few cases, what it contains.
   (`cleanDensityMap`), a 7° cap on the combined map, and two region
   exclusions for 11101_OD.
 
-### D4. Stored fovea centre differs from the ring of peak density
+### D4. Confocal low around the fovea
+
+- [ ] **11065_OS:** between 0.5° and 0.8°, confocal reads 0.09–0.12
+  log10 below the subject's outer power law in the superior, inferior and
+  inferior-temporal directions (the lowest of all subjects; median
+  +0.02). Its central hole is irregular (ring-fit residual 0.14°, the
+  largest). Next lowest, much smaller: 11099_OD, 11095_OD, 11075_OS
+  (−0.04 to −0.05).
+- **Fix upstream:** review the confocal montage and Fouriest estimate
+  around this subject's fovea.
+- **Workaround here:** none; values inside the confocal ring of peak
+  density are already dropped, and the rest is used.
+
+### D5. Stored fovea centre differs from the ring of peak density
 
 - [ ] **Affected (largest):** 11065_OS 0.28°, 11098_OS 0.22°, 11064_OS
   0.18° (median 0.05° across subjects).
