@@ -11,14 +11,12 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
 - `plotAOProfileOverview()` → `overview.png`, `profileFits.csv`;
   `summarizeFoveaJunction()` → `foveaJunction.csv`;
   `summarizeFoveaQuality()` → `foveaQuality.csv`.
-- Last full run: 2026-12-21, after commit 54b3478 (true canvas scale and
-  own axial length). 50/50 subjects OK. 11101_OD and 11099_OD were then
-  rerun alone for their exclusions (b011709); the overview, junction and
-  quality summaries are current, and `summary.csv` is current except that
-  its 11101_OD and 11099_OD rows predate their exclusions (centre fields
-  unaffected). Combined profiles follow a power law closely: slope median
-  −0.77 (IQR −0.82 to −0.72), RMS residual median 0.025 log10 (fit
-  0.35–7°).
+- Last full run: 2026-12-21, with all current exclusions (including
+  11060_OS and 11067_OD). 50/50 subjects OK; every output in
+  `results/aoMaps/` is current, including `summarizeAOGroup()` →
+  `groupSummary.png`, `groupProfile.csv`, `groupFits.csv`. Combined
+  profiles follow a power law closely: slope median −0.77 (IQR −0.82 to
+  −0.72), RMS residual median 0.025 log10 (`overview.png`, fit 0.35–7°).
 
 Aims 2–4 not started. README describes the pipeline for people.
 
@@ -67,7 +65,9 @@ Aims 2–4 not started. README describes the pipeline for people.
   (`applyExclusions = false` to skip). Current: 11088_OD fovea map;
   11101_OD split inferior (240–300°) beyond 3.5°; 11101_OD split nasal
   (330–30°) beyond 6°; 11099_OD confocal superior (45–135°) and inferior
-  (225–315°) at 2.1–3°, filled from split. Still a candidate: 11065_OS
+  (225–315°) at 2.1–3°, filled from split; 11060_OS confocal superior at
+  2.1–3° and 11067_OD confocal superior at 2.4–3°, both filled from
+  split. Still a candidate: 11065_OS
   fovea map (ambiguous).
 - **Vertical-arm confocal bump (2026-12-21):** at 2.1–3° in the superior
   and inferior arms (edge of the central square of the montage),
@@ -76,7 +76,21 @@ Aims 2–4 not started. README describes the pipeline for people.
   11101_OD (0.20), 11060_OS (0.18), 11064_OS (0.15), 11077_OS (0.14),
   11067_OD (0.13). A general switch to split at 2.1° in the vertical arms
   makes 34 of 49 profiles less straight (split reads ~5–8% lower), so it
-  is handled per subject; so far only 11099_OD.
+  is handled per subject. Checked arm by arm (confocal/split in 0.1°
+  steps, split smoothness, pointwise misfit of the combined map against
+  the subject's power law with and without a split fill):
+  - Filled: 11099_OD both arms; 11060_OS superior (jump 1.18 → 1.53 at
+    2.1°; arm misfit 0.083 → 0.057, whole map 0.054 → 0.049);
+    11067_OD superior (jump 1.08 → 1.27–1.37 at 2.4°; arm 0.057 →
+    0.037, whole map 0.049 → 0.047).
+  - Not filled: 11060_OS inferior (no bump); 11064_OS (inferior dips to
+    0.79 then rises, and split itself is irregular there; fill worsens
+    the fit); 11077_OS (confocal rises gradually past 2.4° rather than a
+    bump; superior fill helps 1.5%, inferior fill hurts); 11101_OD
+    (hands over to split at 3° and fits near the group median).
+  - The ring-median RMS in `overview.png` rises slightly for 11060_OS
+    (0.027 → 0.032) because it pools directions; the pointwise misfit
+    falls.
 
 ## Findings
 
@@ -183,6 +197,8 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 - 11099_OD: confocal bump at 2.1–3° in the vertical arms, replaced by
   split (see Decisions). RMS 0.043 → 0.032. The prior code hand-picked
   this subject's center.
+- 11060_OS, 11067_OD: superior confocal bump replaced by split (see
+  Findings).
 - 11002_OS: fovea map registers but contributes almost nothing.
 - 11052_OD: no fovea map; 11088_OD: fovea map excluded (combined map
   starts at 0.55°, profile RMS 0.015). 11018_OS: no confocal map.
@@ -212,33 +228,24 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **Vertical-arm confocal bump, other subjects.** Look at 11060_OS
-   (0.18), 11064_OS (0.15), 11077_OS (0.14) and 11067_OD (0.13) the way
-   11099_OD was handled: residual map against the subject's power law
-   (scratch method: fit log10 combined vs log10 eccentricity over
-   0.35–7°, map residuals, tabulate by 60° direction × 1° ring), check
-   that split is smooth across 2.1–3°, and add a `fill = true` confocal
-   exclusion to `aoExclusions` only where the bump clearly raises the
-   misfit. In the group test of a 2.1° switch, 11060_OS and 11067_OD were
-   among the six most improved; 11064_OS and 11077_OS were not.
-2. **11065_OS fovea map:** decide whether to exclude it (ambiguous; see
+1. **11065_OS fovea map:** decide whether to exclude it (ambiguous; see
    quality screen item 2).
-3. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
+2. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
    11086_OD, partly 11095_OD): decide whether the inner-ridge masking
    should treat them differently; they may resolve the centre better than
    the others.
-4. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
+3. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
    whether to correct, as the prior code did with gkaModelEye
    `createSceneGeometry`. More generally, whether density in system
    degrees should be corrected for each eye's optics.
-5. **Fundus orientation:** confirm independently that montages show
+4. **Fundus orientation:** confirm independently that montages show
    superior up and, for OD, nasal right; currently assumed.
-6. Rerun `runAOAllSubjects()` once the exclusions settle, then
+5. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
-7. Optional: a per-direction fit as the quality metric in `overview.png`
+6. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
-8. **Modality steps for aim 2:** decide whether the model carries a
+7. **Modality steps for aim 2:** decide whether the model carries a
    per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
    confocal) or the maps stay as they are; the steps are visible in the
    group median.

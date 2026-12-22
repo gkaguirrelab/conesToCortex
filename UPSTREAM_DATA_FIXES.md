@@ -213,8 +213,12 @@ where the patch was placed and, in a few cases, what it contains.
 - **Fix upstream:** inspect the montage seams and the confocal Fouriest
   estimate there (image quality, overlap blending, ROI size at the
   boundary).
-- **Workaround here:** 11099_OD's confocal at 2.1–3° in the vertical arms
-  is replaced by split (`aoExclusions`, fill). The others are open.
+- **Workaround here:** confocal replaced by split (`aoExclusions`, fill)
+  in 11099_OD (both vertical arms, 2.1–3°), 11060_OS (superior, 2.1–3°)
+  and 11067_OD (superior, 2.4–3°). Left as is where a fill did not help:
+  11064_OS (split is irregular there too) and 11077_OS (confocal rises
+  gradually from 2.4°, a step rather than a bump). 11101_OD hands over to
+  split at 3° and fits well.
 
 ### D3. Noisy split-detection periphery
 
