@@ -5,6 +5,7 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 %   density = aoDensityModel(eccDeg, angleDeg, p)
 %   [density, components] = aoDensityModel(..., obliqueTaperDeg = [2.2 3.2])
 %   density = aoDensityModel(..., peripheryTaperDeg = [7 14])
+%   density = aoDensityModel(..., centralTaperDeg = [0 0.2])
 %
 % Description:
 %   Cone density is the product of an eccentricity function and a
@@ -62,6 +63,17 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 %       is kept, so the angle-averaged density is not changed.
 %   Inside peripheryTaperDeg(1) the model is unchanged.
 %
+%   Centre: density at the fovea (e = 0) is one value, so every
+%   direction must reach the same density there (stated by the user
+%   2026-12-22). The whole modulation m(e,θ) is multiplied by a taper
+%   u(e) that rises (raised cosine) from 0 at centralTaperDeg(1) to 1 at
+%   centralTaperDeg(2), and the amplitudes are evaluated at
+%   max(e, centralTaperDeg(2)) so log10(e) never diverges. At e = 0,
+%   D = a1 + a2 in every direction. The default range ends at 0.2°, the
+%   inner edge of the fitted data, so the model is unchanged where it is
+%   fitted; inside 0.2° there are no usable data (the cone mosaic is not
+%   resolved there) and the shape of the taper is an assumption.
+%
 % Inputs:
 %   eccDeg                - Numeric array. Eccentricity (deg).
 %   angleDeg              - Numeric array, same size as eccDeg. Polar
@@ -92,13 +104,17 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 %                           periphery taper v(e) starts and reaches 0;
 %                           the first also caps the amplitude trends.
 %                           Use [Inf Inf] for neither.
+%   centralTaperDeg       - 1x2 vector. Eccentricities (deg) where the
+%                           central taper u(e) is 0 and where it reaches
+%                           1; the second also floors the amplitudes'
+%                           eccentricity. Use [Inf Inf] for neither.
 %
 % Outputs:
 %   density               - Numeric array, same size as eccDeg. Cone
 %                           density (cones/deg²).
 %   components            - 1x4 cell of arrays, same size as eccDeg: the
 %                           four terms of m(e,θ) (cos θ, sin θ, cos 2θ,
-%                           tapered cos 4θ).
+%                           tapered cos 4θ), each including u(e).
 %
 % Examples:
 %{
@@ -115,12 +131,20 @@ arguments
     p (1,13) double
     options.obliqueTaperDeg (1,2) double = [2.2 3.2]
     options.peripheryTaperDeg (1,2) double = [7 14]
+    options.centralTaperDeg (1,2) double = [0 0.2]
 end
 
 base = p(1) .* exp(-eccDeg ./ p(2)) + p(3) .* (1 + eccDeg ./ p(4)) .^ (-p(5));
 alpha = p(6:9);
 beta = p(10:13);
-L = log10(min(eccDeg, options.peripheryTaperDeg(1)));
+eAmp = min(eccDeg, options.peripheryTaperDeg(1));
+if isinf(options.centralTaperDeg(1))
+    u = ones(size(eccDeg));
+else
+    eAmp = max(eAmp, options.centralTaperDeg(2));
+    u = 1 - raisedCosineTaper(eccDeg, options.centralTaperDeg);
+end
+L = log10(eAmp);
 w = raisedCosineTaper(eccDeg, options.obliqueTaperDeg);
 v = raisedCosineTaper(eccDeg, options.peripheryTaperDeg);
 A4 = alpha(4) + beta(4) .* L;
@@ -129,6 +153,7 @@ components = { ...
     v .* (alpha(2) + beta(2) .* L) .* sind(angleDeg), ...
     v .* (alpha(3) + beta(3) .* L) .* cosd(2 .* angleDeg), ...
     A4 .* (v .* w .* cosd(4 .* angleDeg) + 1 - w)};
+components = cellfun(@(c) u .* c, components, 'UniformOutput', false);
 m = components{1} + components{2} + components{3} + components{4};
 density = base .* (1 + m);
 

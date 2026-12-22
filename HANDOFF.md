@@ -47,7 +47,8 @@ polarModelFits.csv/.mat/.png`; `plotAOModelGroup()` → 10 group figures in
 `results/polarModel/subjects/`. All current as of
 commit bfcdb88. Model: exponential + power law in eccentricity (e0 fixed
 0.5°) × fixed-phase Fourier polar modulation with log-linear amplitudes,
-oblique taper 2.2–3.2°, periphery taper 7–14°; fovea and split data put
+oblique taper 2.2–3.2°, periphery taper 7–14°, central taper 0–0.2°
+(one density at e = 0 in every direction); fovea and split data put
 on the confocal scale with fixed ratios ×1.046 / ×0.945. Median RMS
 0.0274 log10.
 
@@ -388,6 +389,19 @@ the angular mean is multiplied by a raised-cosine taper from 1 at 7° to 0
 at 14°, so density is independent of angle beyond 14°. The angular mean
 is kept. Fits and every derived value within 7° are identical to before.
 Figure `10_extrapolation` shows the model to 20°.
+
+**Central taper (stated by the user 2026-12-22):** all density functions
+must reach the same value at e = 0. Before, the amplitudes were
+α + β·log10(e), which diverge as e → 0. In `aoDensityModel`
+(`centralTaperDeg`, default [0 0.2]) the whole polar modulation is
+multiplied by a raised-cosine taper from 0 at e = 0 to 1 at 0.2°, and the
+amplitudes are evaluated at max(e, 0.2°). At e = 0 density is a1 + a2 in
+every direction (checked: zero spread across angle in all 50 subjects).
+The innermost fitted cell is at 0.27°, so fitted values and parameters
+are identical to before. The taper's shape inside 0.2° is an assumption:
+for the median subject the spread across angle falls from 18.7% at 0.2°
+to 9.4% at 0.1° and 0 at the centre (median a1 + a2 ≈ 12,400
+cones/deg²).
 
 **Eccentricity tail (decided by the user 2026-12-22).** The double
 exponential's outer term has log-log slope −e/τ2 (τ2 ≈ 7°), so beyond the
