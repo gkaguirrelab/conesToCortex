@@ -49,7 +49,8 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   last row of `lut`, not the subject, and are not used.
 - Fovea results contain `densim`, a density map on the full canvas that is
   non-zero only in the foveal patch. Units and canvas size differ for at
-  least one subject (see `HANDOFF.md`).
+  least one subject (see `HANDOFF.md`). Problems found in the source data
+  are listed in `UPSTREAM_DATA_FIXES.md`.
 - Cortical retinotopic data will be added to `TOME_c2cx/` later.
 
 ## Repository layout
@@ -59,6 +60,7 @@ code/       MATLAB functions
 results/    analysis outputs (git-ignored)
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
+UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
 ```
 
 ## Aim 1: combined cone density maps

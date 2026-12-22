@@ -230,6 +230,14 @@ parameters; the combined profiles here are closer to a power law, slope
 - Whether 11051's spectacle-magnification correction still applies.
 - Form and location of the cortical data when it arrives.
 
+## Upstream data problems
+
+`UPSTREAM_DATA_FIXES.md` lists every problem found in the source files
+(wrong fields, units, fovea-patch placement, montage artefacts, missing
+files) as a to-do list for a separate correction effort, with the
+workaround used here for each. Add to it when new problems turn up. The
+code here keeps working with the files as they are.
+
 ## Data access notes
 
 - The prior code's subject table (`TOME_subject/TOME-AOSO_SubjectInfo.xlsx`)

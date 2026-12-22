@@ -101,3 +101,5 @@ wholesale. New code is written here. See README "Prior code" for a summary.
   for decisions that are genuinely the user's (model choices, exclusions,
   how to combine data sources).
 - Keep `HANDOFF.md` current at the end of each working session.
+- Record any new problem found in the source data in
+  `UPSTREAM_DATA_FIXES.md`, with its workaround here.
