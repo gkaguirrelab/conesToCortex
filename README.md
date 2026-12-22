@@ -105,7 +105,11 @@ reasoning behind each choice.
 a double exponential in eccentricity times a polar-angle modulation with
 four fixed-phase components (cos θ nasal−temporal, sin θ
 superior−inferior, cos 2θ horizontal−vertical, cos 4θ meridian−oblique),
-each with an amplitude linear in log eccentricity (12 parameters). The
+each with an amplitude linear in log eccentricity (12 parameters).
+Beyond about 2.5° the data cover only the principal meridians, so the
+meridian−oblique term is tapered off over 2.2–3.2° in a way that keeps
+the meridian values: between meridians the model then varies only with
+the lower harmonics. The
 fit is in log10 to median density in polar cells (`aoPolarCells`).
 Fovea-map and split data are first put on the confocal scale with fixed
 ratios measured where the maps overlap (`summarizeModalityOverlap`:

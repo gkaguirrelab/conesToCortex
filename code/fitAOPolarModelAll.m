@@ -11,8 +11,9 @@ function T = fitAOPolarModelAll(options)
 %   the confocal scale with fixed ratios), and collects the parameters,
 %   fit quality and derived densities in one table. Derived values:
 %   mean density over polar angle at reference eccentricities (the
-%   Fourier terms average to zero, so this is the eccentricity function
-%   alone) and density on each principal meridian at the same
+%   model averaged over 0–359°; inside the oblique taper this is the
+%   eccentricity function alone, beyond it the flattened cos 4θ term
+%   adds A4) and density on each principal meridian at the same
 %   eccentricities.
 %
 %   Polar angle follows the grid convention: 0° = nasal, 90° = superior,
@@ -81,8 +82,9 @@ T.exitflag = cellfun(@(f) f.exitflag, fits);
 meridians = ["nasal" "superior" "temporal" "inferior"];
 for e = options.refEccDeg
     tag = strrep(sprintf('%gdeg', e), '.', 'p');
-    T.("meanDensity_" + tag) = P(:,1) .* exp(-e ./ P(:,2)) + ...
-        P(:,3) .* exp(-e ./ P(:,4));
+    angles = 0:1:359;
+    T.("meanDensity_" + tag) = arrayfun(@(i) mean(aoDensityModel( ...
+        e + 0*angles, angles, P(i,:))), (1:nSub)');
     for k = 1:4
         T.(meridians(k) + "_" + tag) = arrayfun(@(i) ...
             aoDensityModel(e, (k-1)*90, P(i,:)), (1:nSub)');

@@ -1,8 +1,9 @@
-function density = aoDensityModel(eccDeg, angleDeg, p)
+function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 % Parametric model of cone density over eccentricity and polar angle
 %
 % Syntax:
 %   density = aoDensityModel(eccDeg, angleDeg, p)
+%   [density, components] = aoDensityModel(..., obliqueTaperDeg = [2.2 3.2])
 %
 % Description:
 %   Cone density is the product of an eccentricity function and a
@@ -10,7 +11,8 @@ function density = aoDensityModel(eccDeg, angleDeg, p)
 %
 %     D(e,θ) = [a1·exp(−e/τ1) + a2·exp(−e/τ2)] · (1 + m(e,θ))
 %
-%     m(e,θ) = A1(e)·cos θ + A2(e)·sin θ + A3(e)·cos 2θ + A4(e)·cos 4θ
+%     m(e,θ) = A1(e)·cos θ + A2(e)·sin θ + A3(e)·cos 2θ
+%              + A4(e)·[w(e)·cos 4θ + 1 − w(e)]
 %
 %     Ak(e)  = αk + βk·log10(e)
 %
@@ -26,9 +28,18 @@ function density = aoDensityModel(eccDeg, angleDeg, p)
 %   180° = temporal, 270° = inferior (left eyes already mirrored to
 %   pseudo right eyes).
 %
-%   Beyond about 2.5° the montages cover only the four principal
-%   meridians, so there the cos 4θ term cannot be separated from the
-%   overall level and oblique predictions are extrapolation.
+%   Oblique taper w(e): beyond about 2.5° the montages cover only the
+%   four principal meridians, so the dip between meridians that cos 4θ
+%   describes has no data there. w(e) is 1 inside obliqueTaperDeg(1),
+%   falls smoothly (raised cosine in eccentricity) to 0 at
+%   obliqueTaperDeg(2), and is 0 beyond. Since cos 4θ = 1 on every
+%   principal meridian, the term equals A4(e) there whatever w is: the
+%   meridian values are unchanged, and between meridians the variation
+%   is damped to what the lower harmonics give. (Decided by the user
+%   2026-12-22: damp the variation between the cardinal meridians where
+%   only meridian data exist.) The default range is where oblique data
+%   end across subjects: oblique cells (≥22.5° from a meridian) fall
+%   from 578 at 2.0° to 57 at 2.9°.
 %
 % Inputs:
 %   eccDeg                - Numeric array. Eccentricity (deg).
@@ -51,9 +62,17 @@ function density = aoDensityModel(eccDeg, angleDeg, p)
 %                            11  β3   cos 2θ change per log10 unit
 %                            12  β4   cos 4θ change per log10 unit
 %
+% Optional key/value pairs:
+%   obliqueTaperDeg       - 1x2 vector. Eccentricities (deg) where the
+%                           oblique taper w(e) starts and reaches 0. Use
+%                           [Inf Inf] for no taper.
+%
 % Outputs:
 %   density               - Numeric array, same size as eccDeg. Cone
 %                           density (cones/deg²).
+%   components            - 1x4 cell of arrays, same size as eccDeg: the
+%                           four terms of m(e,θ) (cos θ, sin θ, cos 2θ,
+%                           tapered cos 4θ).
 %
 % Examples:
 %{
@@ -68,16 +87,32 @@ arguments
     eccDeg double
     angleDeg double {mustBeEqualSize(eccDeg, angleDeg)}
     p (1,12) double
+    options.obliqueTaperDeg (1,2) double = [2.2 3.2]
 end
 
 base = p(1) .* exp(-eccDeg ./ p(2)) + p(3) .* exp(-eccDeg ./ p(4));
 L = log10(eccDeg);
-m = (p(5) + p(9)  .* L) .* cosd(angleDeg) + ...
-    (p(6) + p(10) .* L) .* sind(angleDeg) + ...
-    (p(7) + p(11) .* L) .* cosd(2 .* angleDeg) + ...
-    (p(8) + p(12) .* L) .* cosd(4 .* angleDeg);
+w = obliqueTaper(eccDeg, options.obliqueTaperDeg);
+components = { ...
+    (p(5) + p(9)  .* L) .* cosd(angleDeg), ...
+    (p(6) + p(10) .* L) .* sind(angleDeg), ...
+    (p(7) + p(11) .* L) .* cosd(2 .* angleDeg), ...
+    (p(8) + p(12) .* L) .* (w .* cosd(4 .* angleDeg) + 1 - w)};
+m = components{1} + components{2} + components{3} + components{4};
 density = base .* (1 + m);
 
+end
+
+function w = obliqueTaper(e, range)
+% Raised-cosine taper: 1 below range(1), 0 above range(2)
+w = ones(size(e));
+if isinf(range(1))
+    return
+end
+x = (e - range(1)) ./ (range(2) - range(1));
+w(x >= 1) = 0;
+mid = x > 0 & x < 1;
+w(mid) = 0.5 .* (1 + cos(pi .* x(mid)));
 end
 
 function mustBeEqualSize(a, b)

@@ -116,13 +116,12 @@ fig = figure('Visible', 'off', 'Position', [0 0 1500 900]);
 tl = tiledlayout(fig, 2, 3, 'TileSpacing', 'compact');
 pMed = median(P, 1);
 compNames = ["cos θ: nasal − temporal" "sin θ: superior − inferior" ...
-    "cos 2θ: horizontal − vertical" "cos 4θ: meridians − obliques"];
-basis = {@(a) cosd(a), @(a) sind(a), @(a) cosd(2*a), @(a) cosd(4*a)};
-L = log10(E);
+    "cos 2θ: horizontal − vertical" ...
+    "cos 4θ: meridians − obliques (tapered 2.2–3.2°)"];
+[~, comps] = aoDensityModel(E, A, pMed);
 total = zeros(size(E));
 for k = 1:4
-    amp = pMed(4+k) + pMed(8+k) .* L;
-    comp = amp .* basis{k}(A);
+    comp = comps{k};
     total = total + comp;
     ax = nexttile(tl);
     polarSurf(ax, E, A, comp, mAngles, mLabels);
@@ -143,6 +142,10 @@ for k = 1:4
     amp = P(:, 4+k) + P(:, 8+k) .* log10(eFine);
     plot(ax, eFine, median(amp, 1), 'Color', cols(k,:), ...
         'LineWidth', 2, 'DisplayName', extractBefore(compNames(k), ':'));
+    if k == 4
+        xregion(ax, 2.2, 3.2, 'FaceColor', cols(4,:), 'FaceAlpha', 0.08, ...
+            'HandleVisibility', 'off');
+    end
     fill(ax, [eFine fliplr(eFine)], ...
         [prctile(amp, 25, 1) fliplr(prctile(amp, 75, 1))], ...
         cols(k,:), 'FaceAlpha', 0.15, 'EdgeColor', 'none', ...
@@ -242,7 +245,7 @@ ylabel(ax, 'Density (cones/deg²)');
 legend(ax, 'Location', 'eastoutside');
 grid(ax, 'on');
 title(ax, {'Density across polar angle: group data (points) and fit (lines)', ...
-    'Beyond ~2.5° data exist only on the principal meridians; fit between them is extrapolated'});
+    'Beyond ~2.5° data exist only on the principal meridians; the meridian−oblique term is tapered off over 2.2–3.2°'});
 figFiles(end+1) = save1(fig, "05_byPolarAngle");
 
 %% 06 Data and fit by meridian

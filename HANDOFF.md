@@ -334,6 +334,21 @@ Options compared:
   little (SD 0.012 log10, ~3%), against a between-subject SD of ~11% in
   density beyond 3°.
 
+**Oblique taper (decided by the user 2026-12-22):** damp the variation
+between the cardinal meridians where only meridian data exist. The cos 4θ
+term becomes A4(e)·[w(e)·cos 4θ + 1 − w(e)], with w a raised-cosine
+taper from 1 at 2.2° to 0 at 3.2° (`obliqueTaperDeg` in
+`aoDensityModel`). Since cos 4θ = 1 on the meridians, meridian values are
+unchanged. Range chosen from coverage: oblique cells (≥22.5° from a
+meridian) fall from 578 at 2.0° to 57 at 2.9°, across subjects. Effect:
+median RMS unchanged (0.0279); meridian densities at 4° r ≥ 0.998 with
+the untapered fit; angle-mean density at 4° rises 1,197 → 1,284 because
+the obliques no longer dip below the meridians. `meanDensity_*` in
+polarModelFits.csv is now the model averaged over 0–359°.
+Still open: beyond 7° (no data at all) the amplitudes keep changing
+linearly in log e (A4, now isotropic beyond 3.2°, keeps rising); a
+far-periphery rule is not yet set.
+
 **Results (50/50 fitted, all converged):** median RMS 0.028 log10 (range
 0.021–0.041). Medians: a1 10,040, τ1 0.62°, a2 2,088, τ2 7.1°; mean
 density at 1° 3,776 cones/deg². Polar amplitudes at 1°: cos 2θ +0.070
