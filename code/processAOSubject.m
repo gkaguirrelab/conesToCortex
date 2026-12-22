@@ -3,7 +3,7 @@ function out = processAOSubject(subject, options)
 %
 % Syntax:
 %   out = processAOSubject(subject)
-%   out = processAOSubject(subject, outputDir = 'results/aoMaps')
+%   out = processAOSubject(subject, outputDir = dirName)
 %
 % Description:
 %   Runs the aim 1 procedure for one subject:
@@ -94,7 +94,7 @@ function out = processAOSubject(subject, options)
 %
 % Examples:
 %{
-    out = processAOSubject('11028_OD', outputDir = fullfile(pwd,'results','aoMaps'));
+    out = processAOSubject('11028_OD', outputDir = aoResultsDir("mapSubjects"));
     imagesc(out.xDeg, out.yDeg, log10(out.combined)); axis image xy
     xlabel('nasal (deg)'); ylabel('superior (deg)');
 %}

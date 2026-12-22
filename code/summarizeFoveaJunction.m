@@ -1,9 +1,12 @@
 function [junction, allSteps] = summarizeFoveaJunction(options)
 % Measure, per direction, how the fovea map meets the confocal map
 %
+% Legacy (2026-12-22): part of the aim 1 power-law checks, superseded by
+% the aim 2 polar model and no longer run as part of a rerun.
+%
 % Syntax:
 %   junction = summarizeFoveaJunction()
-%   [junction, allSteps] = summarizeFoveaJunction(resultDir = 'results/aoMaps')
+%   [junction, allSteps] = summarizeFoveaJunction(resultDir = dirName)
 %
 % Description:
 %   For each subject's combined map (processAOSubject result) and each
@@ -27,7 +30,10 @@ function [junction, allSteps] = summarizeFoveaJunction(options)
 %
 % Optional key/value pairs:
 %   resultDir             - Char or string. Folder of processAOSubject
-%                           results and profileFits.csv.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written (and where
+%                           profileFits.csv is read).
+%                           Default aoResultsDir("mapGroup").
 %   sectorDeg             - Scalar. Sector width, degrees.
 %
 % Outputs:
@@ -43,14 +49,14 @@ function [junction, allSteps] = summarizeFoveaJunction(options)
 %}
 
 arguments
-    options.resultDir {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
-        mfilename('fullpath'))), 'results', 'aoMaps')
+    options.resultDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.sectorDeg (1,1) double {mustBePositive} = 10
 end
 
 d = dir(fullfile(options.resultDir, '1*.mat'));
 n = numel(d);
-fits = readtable(fullfile(options.resultDir, 'profileFits.csv'), 'TextType', 'string');
+fits = readtable(fullfile(options.outputDir, 'profileFits.csv'), 'TextType', 'string');
 junction = table(strings(n,1), nan(n,1), nan(n,1), nan(n,1), nan(n,1), nan(n,1), ...
     'VariableNames', {'subject','nSectors','medianStep','iqrStep','fracLeak','nFoveaPts'});
 allSteps = [];
@@ -96,6 +102,9 @@ for ii = 1:n
     allSteps = [allSteps steps]; %#ok<AGROW>
 end
 
-writetable(junction, fullfile(options.resultDir, 'foveaJunction.csv'));
+if ~isfolder(options.outputDir)
+    mkdir(options.outputDir);
+end
+writetable(junction, fullfile(options.outputDir, 'foveaJunction.csv'));
 
 end

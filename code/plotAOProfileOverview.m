@@ -1,9 +1,12 @@
 function stats = plotAOProfileOverview(options)
 % Plot every subject's combined density profile with a power-law fit
 %
+% Legacy (2026-12-22): part of the aim 1 power-law checks, superseded by
+% the aim 2 polar model and no longer run as part of a rerun.
+%
 % Syntax:
 %   stats = plotAOProfileOverview()
-%   stats = plotAOProfileOverview(resultDir = 'results/aoMaps')
+%   stats = plotAOProfileOverview(resultDir = dirName)
 %
 % Description:
 %   Reads the <subject>.mat results written by processAOSubject and, for
@@ -23,7 +26,9 @@ function stats = plotAOProfileOverview(options)
 %
 % Optional key/value pairs:
 %   resultDir             - Char or string. Folder of processAOSubject
-%                           results. Defaults to results/aoMaps.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written.
+%                           Default aoResultsDir("mapGroup").
 %   fitMinDeg, fitMaxDeg  - Scalars. Eccentricity range of the fit.
 %
 % Outputs:
@@ -38,8 +43,8 @@ function stats = plotAOProfileOverview(options)
 %}
 
 arguments
-    options.resultDir {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
-        mfilename('fullpath'))), 'results', 'aoMaps')
+    options.resultDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.fitMinDeg (1,1) double {mustBePositive} = 0.35
     options.fitMaxDeg (1,1) double {mustBePositive} = 7
 end
@@ -90,8 +95,11 @@ end
 title(tl, sprintf(['Combined ring-median profiles (fovea blue, confocal ' ...
     'orange, split yellow); log-log 0.2-10°, 500-15000 cones/deg²; ' ...
     'line = power-law fit %.2f-%g°'], options.fitMinDeg, options.fitMaxDeg));
-exportgraphics(fig, fullfile(options.resultDir, 'overview.png'), 'Resolution', 80);
+if ~isfolder(options.outputDir)
+    mkdir(options.outputDir);
+end
+exportgraphics(fig, fullfile(options.outputDir, 'overview.png'), 'Resolution', 80);
 close(fig);
-writetable(stats, fullfile(options.resultDir, 'profileFits.csv'));
+writetable(stats, fullfile(options.outputDir, 'profileFits.csv'));
 
 end

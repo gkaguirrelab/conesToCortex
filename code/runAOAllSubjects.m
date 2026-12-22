@@ -3,7 +3,7 @@ function summary = runAOAllSubjects(options)
 %
 % Syntax:
 %   summary = runAOAllSubjects()
-%   summary = runAOAllSubjects(outputDir = 'results/aoMaps')
+%   summary = runAOAllSubjects(outputDir = dirName)
 %
 % Description:
 %   Processes each subject returned by listAOSubjects with
@@ -32,8 +32,12 @@ function summary = runAOAllSubjects(options)
 %
 % Optional key/value pairs:
 %   dataRoot              - Char or string. The TOME_c2cx folder.
-%   outputDir             - Char or string. Where results are written.
-%                           Defaults to results/aoMaps in the repository.
+%   outputDir             - Char or string. Where each subject's
+%                           <subject>.mat and .png are written. Default
+%                           aoResultsDir("mapSubjects").
+%   summaryDir            - Char or string. Where summary.csv and
+%                           summary.mat are written. Default
+%                           aoResultsDir("mapGroup").
 %   subjects              - String array. Subjects to run; default all.
 %
 % Outputs:
@@ -47,8 +51,8 @@ function summary = runAOAllSubjects(options)
 
 arguments
     options.dataRoot {mustBeTextScalar} = c2cxDataRoot()
-    options.outputDir {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
-        mfilename('fullpath'))), 'results', 'aoMaps')
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.summaryDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.subjects string = string.empty
 end
 
@@ -98,8 +102,11 @@ for ii = 1:n
     fprintf('%s (%d/%d) %s\n', sub, ii, n, summary.error(ii));
 end
 
-save(fullfile(options.outputDir, 'summary.mat'), 'summary');
-writetable(summary, fullfile(options.outputDir, 'summary.csv'));
+if ~isfolder(options.summaryDir)
+    mkdir(options.summaryDir);
+end
+save(fullfile(options.summaryDir, 'summary.mat'), 'summary');
+writetable(summary, fullfile(options.summaryDir, 'summary.csv'));
 
 end
 

@@ -60,7 +60,7 @@ function fit = fitAOPolarModel(combined, xDeg, yDeg, options)
 %
 % Examples:
 %{
-    o = load('results/aoMaps/11028_OD.mat', 'combined', 'xDeg', 'yDeg');
+    o = load(fullfile(aoResultsDir("mapSubjects"), '11028_OD.mat'), 'combined', 'xDeg', 'yDeg');
     fit = fitAOPolarModel(o.combined, o.xDeg, o.yDeg);
     disp(fit.p); disp(fit.rmsLog10);
 %}

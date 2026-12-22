@@ -34,9 +34,10 @@ function figFiles = plotAOSubjectModel(subjects, options)
 %
 % Optional key/value pairs:
 %   resultsDir            - Char or string. Folder holding
-%                           polarModelFits.mat. Default results/aoMaps.
+%                           polarModelFits.mat. Default
+%                           aoResultsDir("modelGroup").
 %   figDir                - Char or string. Output folder. Default
-%                           <resultsDir>/figures/subjects.
+%                           aoResultsDir("modelSubjects").
 %   format                - "png" or "pdf".
 %   ringEccDeg            - Vector. Eccentricities for the polar-angle
 %                           panel (deg).
@@ -52,9 +53,7 @@ function figFiles = plotAOSubjectModel(subjects, options)
 
 arguments
     subjects string
-    options.resultsDir {mustBeTextScalar} = ...
-        fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
-        'results', 'aoMaps')
+    options.resultsDir {mustBeTextScalar} = aoResultsDir("modelGroup")
     options.figDir {mustBeTextScalar} = ""
     options.format (1,1) string {mustBeMember(options.format, ...
         ["png" "pdf"])} = "png"
@@ -63,7 +62,7 @@ end
 
 figDir = string(options.figDir);
 if figDir == ""
-    figDir = fullfile(options.resultsDir, 'figures', 'subjects');
+    figDir = string(aoResultsDir("modelSubjects"));
 end
 if ~isfolder(figDir)
     mkdir(figDir);

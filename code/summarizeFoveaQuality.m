@@ -3,7 +3,7 @@ function quality = summarizeFoveaQuality(options)
 %
 % Syntax:
 %   quality = summarizeFoveaQuality()
-%   quality = summarizeFoveaQuality(resultDir = 'results/aoMaps')
+%   quality = summarizeFoveaQuality(resultDir = dirName)
 %
 % Description:
 %   Reads each processAOSubject result in resultDir and the imbox of the
@@ -38,7 +38,9 @@ function quality = summarizeFoveaQuality(options)
 %
 % Optional key/value pairs:
 %   resultDir             - Char or string. Folder of processAOSubject
-%                           results.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written.
+%                           Default aoResultsDir("mapGroup").
 %   sectorDeg             - Scalar. Sector width for levelRatio, degrees.
 %
 % Outputs:
@@ -52,8 +54,8 @@ function quality = summarizeFoveaQuality(options)
 %}
 
 arguments
-    options.resultDir {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
-        mfilename('fullpath'))), 'results', 'aoMaps')
+    options.resultDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.sectorDeg (1,1) double {mustBePositive} = 10
 end
 
@@ -130,6 +132,9 @@ for ii = 1:numel(d)
 end
 
 quality = vertcat(rows{:});
-writetable(quality, fullfile(options.resultDir, 'foveaQuality.csv'));
+if ~isfolder(options.outputDir)
+    mkdir(options.outputDir);
+end
+writetable(quality, fullfile(options.outputDir, 'foveaQuality.csv'));
 
 end

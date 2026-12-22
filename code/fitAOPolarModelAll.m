@@ -26,14 +26,16 @@ function T = fitAOPolarModelAll(options)
 %
 % Optional key/value pairs:
 %   resultsDir            - Char or string. Folder of per-subject .mat
-%                           results. Default results/aoMaps in the repo.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written.
+%                           Default aoResultsDir("modelGroup").
 %   foveaScale            - Scalar. Passed to fitAOPolarModel.
 %   splitScale            - Scalar. Passed to fitAOPolarModel.
 %   refEccDeg             - Vector. Eccentricities for derived densities
 %                           (deg).
 %   saveOutputs           - Logical. Write polarModelFits.csv,
 %                           polarModelFits.mat and polarModelFits.png to
-%                           resultsDir. Default true.
+%                           outputDir. Default true.
 %
 % Outputs:
 %   T                     - Table, one row per subject: subject, the 12
@@ -47,9 +49,8 @@ function T = fitAOPolarModelAll(options)
 %}
 
 arguments
-    options.resultsDir {mustBeTextScalar} = ...
-        fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
-        'results', 'aoMaps')
+    options.resultsDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("modelGroup")
     options.foveaScale (1,1) double = 1.046
     options.splitScale (1,1) double = 0.945
     options.refEccDeg (1,:) double = [0.5 1 2 4 6]
@@ -92,11 +93,14 @@ for e = options.refEccDeg
 end
 
 if options.saveOutputs
-    writetable(T, fullfile(options.resultsDir, 'polarModelFits.csv'));
-    save(fullfile(options.resultsDir, 'polarModelFits.mat'), ...
+    if ~isfolder(options.outputDir)
+        mkdir(options.outputDir);
+    end
+    writetable(T, fullfile(options.outputDir, 'polarModelFits.csv'));
+    save(fullfile(options.outputDir, 'polarModelFits.mat'), ...
         'T', 'fits', 'subjects');
     fig = plotFits(P, fits, T, meridians, options);
-    exportgraphics(fig, fullfile(options.resultsDir, ...
+    exportgraphics(fig, fullfile(options.outputDir, ...
         'polarModelFits.png'), 'Resolution', 110);
     close(fig);
 end

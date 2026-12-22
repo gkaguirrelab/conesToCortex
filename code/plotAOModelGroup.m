@@ -57,9 +57,10 @@ function figFiles = plotAOModelGroup(options)
 %
 % Optional key/value pairs:
 %   resultsDir            - Char or string. Folder holding
-%                           polarModelFits.mat. Default results/aoMaps.
+%                           polarModelFits.mat. Default
+%                           aoResultsDir("modelGroup").
 %   figDir                - Char or string. Output folder. Default
-%                           <resultsDir>/figures.
+%                           the folder of resultsDir.
 %   format                - "png" or "pdf".
 %   minSubjects           - Scalar. Minimum subjects for a group cell.
 %   ringEccDeg            - Vector. Eccentricities for figure 05 (deg).
@@ -76,9 +77,7 @@ function figFiles = plotAOModelGroup(options)
 %}
 
 arguments
-    options.resultsDir {mustBeTextScalar} = ...
-        fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
-        'results', 'aoMaps')
+    options.resultsDir {mustBeTextScalar} = aoResultsDir("modelGroup")
     options.figDir {mustBeTextScalar} = ""
     options.format (1,1) string {mustBeMember(options.format, ...
         ["png" "pdf"])} = "png"
@@ -90,7 +89,7 @@ end
 
 figDir = string(options.figDir);
 if figDir == ""
-    figDir = fullfile(options.resultsDir, 'figures');
+    figDir = string(options.resultsDir);
 end
 if ~isfolder(figDir)
     mkdir(figDir);

@@ -4,28 +4,47 @@ Last updated: 2026-12-22
 
 ## State
 
+Results layout (git-ignored; folders from `aoResultsDir`):
+- `results/aoMaps/subjects/`: combined map `<subject>.mat` and diagnostic
+  figure `<subject>.png` per subject.
+- `results/aoMaps/group/`: `summary.csv/.mat`, `foveaQuality.csv`,
+  `modalityOverlap.csv`, and `groupSummary.png`, `groupProfile.csv`,
+  `groupFits.csv`.
+- `results/polarModel/group/`: `polarModelFits.csv/.mat/.png` and group
+  figures `01`–`10`.
+- `results/polarModel/subjects/`: model figure per subject.
+
+Deprecated outputs were moved to `~/.Trash/conesToCortex_deprecatedResults_2026-12-22`
+on 2026-12-22: the pooled power-law profile fits (`overview.png`,
+`profileFits.csv`) and the fovea-junction check built on them
+(`foveaJunction.csv`), the band-choice plots (`bandFit.png`,
+`bandSurvey.png`) and the 2.5° split-edge test (`aoMaps_split2p5`).
+`plotAOProfileOverview` and `summarizeFoveaJunction` still exist but are
+legacy: they are no longer part of a rerun.
+
 Aim 1 (combined cone density maps) is working for all 50 subjects.
 
 - `runAOAllSubjects()` processes everyone (~10 s each, ~9 min total) into
-  `results/aoMaps/`: `<subject>.mat` and `.png`, `summary.csv`.
-- `plotAOProfileOverview()` → `overview.png`, `profileFits.csv`;
-  `summarizeFoveaJunction()` → `foveaJunction.csv`;
-  `summarizeFoveaQuality()` → `foveaQuality.csv`.
+  `results/aoMaps/subjects/`, with `summary.csv` in `results/aoMaps/group/`.
+- `summarizeFoveaQuality()` → `foveaQuality.csv`;
+  `summarizeModalityOverlap()` → `modalityOverlap.csv`.
 - Last full run: 2026-12-22, after commit 1a83768 (11051_OD spectacle
   correction), with all current exclusions (8 entries in `aoExclusions`)
   and the no-ridge fallback. 50/50 subjects OK; every output in
   `results/aoMaps/` is current, including `summarizeAOGroup()` →
   `groupSummary.png`, `groupProfile.csv`, `groupFits.csv`. Combined
   profiles follow a power law closely: slope median −0.77 (IQR −0.82 to
-  −0.72), RMS residual median 0.024 log10 (`overview.png`, fit 0.35–7°).
+  −0.72), RMS residual median 0.024 log10 (pooled fit 0.35–7°; that
+  overview is now deprecated in favour of the aim 2 model).
 - Aim 1 clean-up is essentially complete: exclusions, units, scale,
   spectacle correction and orientation are settled. Remaining items are
   under Next steps.
 
 Aim 2 (polar density model) is fitted for all 50 subjects (see "Aim 2"
-below): `fitAOPolarModelAll()` → `results/aoMaps/polarModelFits.csv/.mat/
-.png`; figures from `plotAOModelGroup()` (10 group figures) and
-`plotAOSubjectModel("all")` → `results/aoMaps/figures/`. All current as of
+below): `fitAOPolarModelAll()` → `results/polarModel/group/
+polarModelFits.csv/.mat/.png`; `plotAOModelGroup()` → 10 group figures in
+`results/polarModel/group/`; `plotAOSubjectModel("all")` →
+`results/polarModel/subjects/`. All current as of
 commit bfcdb88. Model: exponential + power law in eccentricity (e0 fixed
 0.5°) × fixed-phase Fourier polar modulation with log-linear amplitudes,
 oblique taper 2.2–3.2°, periphery taper 7–14°; fovea and split data put
@@ -275,10 +294,12 @@ The band switches show in the group median: a step down at 0.55°
 Aim 1 loose ends, roughly in order:
 
 1. After any further change: rerun `runAOAllSubjects()`, then
-   `plotAOProfileOverview()`, `summarizeFoveaJunction()`,
-   `summarizeFoveaQuality()` and `summarizeAOGroup()` (all current now).
-2. Optional: a per-direction fit as the quality metric in `overview.png`
-   (the ring median mixes directions near the fovea). A straight log-log
+   `summarizeFoveaQuality()`, `summarizeModalityOverlap()` and
+   `summarizeAOGroup()`, then aim 2: `fitAOPolarModelAll()`,
+   `plotAOModelGroup()`, `plotAOSubjectModel("all")` (all current now;
+   the Curcio reference needs rgcDisplacementMap/code on the path).
+2. Optional: a per-direction fit as an aim 1 quality metric (the
+   deprecated pooled overview mixed directions near the fovea). A straight log-log
    line per 30° direction gives median RMS 0.030 log10 (IQR 0.028–0.033),
    against 0.046 for one pooled line over all points.
 
@@ -288,7 +309,7 @@ Aim 2, roughly in order:
    at 1°, k, polar amplitudes, meridian asymmetries, cone count within a
    range), and check their reliability (e.g. split-half by angle or by
    modality). Use own-LUT axial length for anything in mm.
-4. Look at the worst fits in `figures/subjects/` (11065_OS 0.041,
+4. Look at the worst fits in `results/polarModel/subjects/` (11065_OS 0.041,
    11087_OD, 11076_OD, 11101_OD ~0.036–0.038).
 5. Group residual structure the model misses (figure 04): superior ~1–2°
    ~0.03 log10 below the fit, nasal-inferior 1.5–2.5° above. Decide
@@ -298,7 +319,7 @@ Aim 2, roughly in order:
    eccentricity range aim 4 may use.
 
 Done 2026-12-22:
-- Split edge at 2.5° tested (`results/aoMaps_split2p5`, can go to the
+- Split edge at 2.5° tested (`results/aoMaps_split2p5`, now in the
   Trash): no meaningful change (RMS 0.0279 → 0.0278; subject densities
   r ≥ 0.996); edge kept at 3°. With the current model the residuals by
   eccentricity are within ±0.007 log10 everywhere from 1.6° to 6.6°; a
@@ -308,7 +329,7 @@ Done 2026-12-22:
 
 Code: `aoDensityModel` (model), `aoPolarCells` (polar binning),
 `fitAOPolarModel` (one subject), `fitAOPolarModelAll` (all subjects →
-`results/aoMaps/polarModelFits.csv/.mat/.png`),
+`results/polarModel/group/polarModelFits.csv/.mat/.png`),
 `summarizeModalityOverlap` (modality ratios → `modalityOverlap.csv`).
 
 **Model (decided by the user):**
@@ -394,8 +415,8 @@ outward), cos θ +0.023 (nasal > temporal, rising outward), sin θ +0.009.
 
 ## Figures (2026-12-22)
 
-`plotAOModelGroup` (group, 10 figures → `results/aoMaps/figures/`) and
-`plotAOSubjectModel` (one per subject → `figures/subjects/`), following
+`plotAOModelGroup` (group, 10 figures → `results/polarModel/group/`) and
+`plotAOSubjectModel` (one per subject → `results/polarModel/subjects/`), following
 the prior code's figure set. Group "data" is the mean over subjects of
 each polar cell (cells with ≥5 subjects); group "fit" is the mean of the
 subjects' fitted log density, so both are averaged the same way. For the

@@ -7,8 +7,8 @@ they are; each item says how the code here currently copes.
 
 Compiled 2026-12-21, updated 2026-12-22, from the aim 1 work in this
 repository (see `HANDOFF.md` for the full analysis). Numbers come from
-`results/aoMaps/` (`summary.csv`, `foveaQuality.csv`, `foveaJunction.csv`,
-`profileFits.csv`). Eccentricities
+`results/aoMaps/group/` (`summary.csv`, `foveaQuality.csv`, and the now
+deprecated `foveaJunction.csv` and `profileFits.csv`). Eccentricities
 and polar angles are on the fovea-centred grid, with left eyes mirrored to
 pseudo right eyes: 0° nasal, 90° superior, 180° temporal, 270° inferior.
 

@@ -25,7 +25,9 @@ function group = summarizeAOGroup(options)
 %
 % Optional key/value pairs:
 %   resultsDir            - Char or string. Folder of per-subject .mat
-%                           results. Default results/aoMaps in the repo.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written.
+%                           Default aoResultsDir("mapGroup").
 %   eccEdgesDeg           - Vector. Eccentricity bin edges (deg).
 %   sectorHalfWidthDeg    - Scalar. Half width of meridian sectors (deg).
 %   fitRangeDeg           - 1x2 vector. Eccentricity range of the power
@@ -36,7 +38,7 @@ function group = summarizeAOGroup(options)
 %                           polar-angle ring (deg).
 %   angleBinDeg           - Scalar. Width of polar-angle bins (deg).
 %   saveOutputs           - Logical. Write CSVs and a figure to
-%                           resultsDir. Default true.
+%                           outputDir. Default true.
 %
 % Outputs:
 %   group                 - Struct with fields subjects, eccCentersDeg,
@@ -51,9 +53,8 @@ function group = summarizeAOGroup(options)
 %}
 
 arguments
-    options.resultsDir {mustBeTextScalar} = ...
-        fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
-        'results', 'aoMaps')
+    options.resultsDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.eccEdgesDeg (1,:) double = logspace(log10(0.3), log10(7), 25)
     options.sectorHalfWidthDeg (1,1) double = 15
     options.fitRangeDeg (1,2) double = [0.35 7]
@@ -134,7 +135,10 @@ group = struct('subjects', subjects, 'eccCentersDeg', centers, ...
     'ringProfiles', ringProfiles);
 
 if options.saveOutputs
-    writetable(fits, fullfile(options.resultsDir, 'groupFits.csv'));
+    if ~isfolder(options.outputDir)
+        mkdir(options.outputDir);
+    end
+    writetable(fits, fullfile(options.outputDir, 'groupFits.csv'));
     T = table(centers', sum(isfinite(allAngle))', ...
         median(allAngle, 'omitnan')', ...
         prctile(allAngle, 25)', prctile(allAngle, 75)', ...
@@ -144,8 +148,8 @@ if options.saveOutputs
     for m = 1:4
         T.(meridianNames(m)) = median(meridian(:, :, m), 'omitnan')';
     end
-    writetable(T, fullfile(options.resultsDir, 'groupProfile.csv'));
-    plotGroup(group, fullfile(options.resultsDir, 'groupSummary.png'));
+    writetable(T, fullfile(options.outputDir, 'groupProfile.csv'));
+    plotGroup(group, fullfile(options.outputDir, 'groupSummary.png'));
 end
 
 end

@@ -57,7 +57,11 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
 
 ```
 code/       MATLAB functions
-results/    analysis outputs (git-ignored)
+results/    analysis outputs (git-ignored; layout from aoResultsDir)
+  aoMaps/subjects/      combined map and diagnostic figure per subject
+  aoMaps/group/         batch summary, data checks, group data summary
+  polarModel/subjects/  model figure per subject
+  polarModel/group/     model fits for all subjects and group figures
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -69,8 +73,8 @@ UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
 addpath(genpath('code'));
 out = processAOSubject('11028_OD');   % one subject
 summary = runAOAllSubjects();         % all subjects -> results/aoMaps/
-stats = plotAOProfileOverview();      % overview.png, profileFits.csv
-junction = summarizeFoveaJunction();  % foveaJunction.csv
+quality = summarizeFoveaQuality();    % fovea-map checks
+group = summarizeAOGroup();           % group summary of the combined maps
 ```
 
 For each subject `processAOSubject`:
@@ -93,7 +97,7 @@ For each subject `processAOSubject`:
    confocal ridge), confocal 0.55–3°, split detection 3–7°, no rescaling.
 
 Each subject's result (`<subject>.mat`) and diagnostic figure
-(`<subject>.png`) go to `results/aoMaps/`. `HANDOFF.md` records the
+(`<subject>.png`) go to `results/aoMaps/subjects/`. `HANDOFF.md` records the
 reasoning behind each choice.
 
 ## Aim 2: polar density model
@@ -115,7 +119,7 @@ all polar-angle variation is tapered off by 14°. The
 fit is in log10 to median density in polar cells (`aoPolarCells`).
 Fovea-map and split data are first put on the confocal scale with fixed
 ratios measured where the maps overlap (`summarizeModalityOverlap`:
-×1.046 and ×0.945). Results go to `results/aoMaps/polarModelFits.*`.
+×1.046 and ×0.945). Results go to `results/polarModel/group/polarModelFits.*`.
 
 ## Figures
 
@@ -123,7 +127,7 @@ Modelled on the prior analysis's figure set (`groupModelFitFigures`,
 `polarModelFigures` in retinaTOMEAnalysis), adapted to the current data
 and model:
 
-- `plotAOModelGroup` writes `results/aoMaps/figures/01–09`: model
+- `plotAOModelGroup` writes `results/polarModel/group/01–10`: model
   components, group data and fit as polar and retinal surfaces, polar
   images of data/fit/residual, density across polar angle, data and fit
   by meridian, every subject's fit by meridian (with Curcio et al. 1990
@@ -131,7 +135,7 @@ and model:
   per polar cell, distributions across subjects, and the model
   extrapolated beyond the data.
 - `plotAOSubjectModel("all")` writes one figure per subject to
-  `results/aoMaps/figures/subjects/`: data and fit surface, data and
+  `results/polarModel/subjects/`: data and fit surface, data and
   residual images, density across polar angle, meridian profiles, and a
   parameter summary with the subject's rank.
 

@@ -45,7 +45,7 @@ function cells = aoPolarCells(combined, xDeg, yDeg, options)
 %
 % Examples:
 %{
-    o = load('results/aoMaps/11028_OD.mat', 'combined', 'xDeg', 'yDeg');
+    o = load(fullfile(aoResultsDir("mapSubjects"), '11028_OD.mat'), 'combined', 'xDeg', 'yDeg');
     cells = aoPolarCells(o.combined, o.xDeg, o.yDeg);
     scatter(log10(cells.eccDeg), cells.logDensity, 10, cells.angleDeg);
 %}

@@ -31,13 +31,15 @@ function ov = summarizeModalityOverlap(options)
 %
 % Optional key/value pairs:
 %   resultsDir            - Char or string. Folder of per-subject .mat
-%                           results. Default results/aoMaps in the repo.
+%                           results. Default aoResultsDir("mapSubjects").
+%   outputDir             - Char or string. Where outputs are written.
+%                           Default aoResultsDir("mapGroup").
 %   splitRangeDeg         - 1x2 vector. Eccentricity range for the
 %                           split/confocal ratio (deg).
 %   minPoints             - Scalar. Minimum overlapping grid points for
 %                           a subject's ratio to be reported.
 %   saveOutputs           - Logical. Write modalityOverlap.csv to
-%                           resultsDir. Default true.
+%                           outputDir. Default true.
 %
 % Outputs:
 %   ov                    - Struct with fields table (one row per
@@ -54,9 +56,8 @@ function ov = summarizeModalityOverlap(options)
 %}
 
 arguments
-    options.resultsDir {mustBeTextScalar} = ...
-        fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
-        'results', 'aoMaps')
+    options.resultsDir {mustBeTextScalar} = aoResultsDir("mapSubjects")
+    options.outputDir {mustBeTextScalar} = aoResultsDir("mapGroup")
     options.splitRangeDeg (1,2) double = [1.5 3]
     options.minPoints (1,1) double = 50
     options.saveOutputs (1,1) logical = true
@@ -111,7 +112,10 @@ ov.foveaScale = 10 ^ ov.foveaLog10;
 ov.splitScale = 10 ^ ov.splitLog10;
 
 if options.saveOutputs
-    writetable(T, fullfile(options.resultsDir, 'modalityOverlap.csv'));
+    if ~isfolder(options.outputDir)
+        mkdir(options.outputDir);
+    end
+    writetable(T, fullfile(options.outputDir, 'modalityOverlap.csv'));
 end
 
 end
