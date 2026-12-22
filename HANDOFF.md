@@ -67,8 +67,7 @@ Aims 2–4 not started. README describes the pipeline for people.
   (330–30°) beyond 6°; 11099_OD confocal superior (45–135°) and inferior
   (225–315°) at 2.1–3°, filled from split; 11060_OS confocal superior at
   2.1–3° and 11067_OD confocal superior at 2.4–3°, both filled from
-  split. Still a candidate: 11065_OS
-  fovea map (ambiguous).
+  split; 11065_OS fovea map (whole map, not filled).
 - **Vertical-arm confocal bump (2026-12-21):** at 2.1–3° in the superior
   and inferior arms (edge of the central square of the montage),
   confocal/split rises in many subjects: median +0.014 (superior) and
@@ -131,10 +130,17 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
    rule removed the pit (147 of 639 grid points) and kept the high
    values, so neither part is trustworthy. Confocal covers this subject
    well from 0.51°.
-2. **Ambiguous:** 11065_OS. Small patch (0.72°), fovea centre 0.08° from
-   its edge, the fovea map's pit lies 0.33° from the centre used, and it
-   reads 1.54× confocal. This subject's confocal ring is also irregular
-   (centre 0.28° from stored), so either map could be off.
+2. **Excluded (2026-12-21):** 11065_OS. Small patch (0.71°) placed 0.40°
+   off the fovea. Against the subject's confocal+split power law
+   (0.75–7°) carried inward, its 99 cleaned points (superior-nasal,
+   0.38–0.72°) read +0.18 log10 (1.5×; group median +0.04, IQR 0.00 to
+   +0.08) where confocal sits on the line, and fall with slope −0.53
+   against −0.84. Matching its shape needs a 0.16° shift that agrees with
+   neither centre estimate. Dropping it: ring-median RMS 0.046 → 0.027,
+   slope −0.85 → −0.75; pointwise RMS unchanged (0.061); data now start
+   at 0.55°. This subject's confocal is also low at 0.5–0.8° superior and
+   inferior (−0.09 to −0.12 log10, lowest of all subjects; irregular
+   hole), left as is.
 3. **Patch placed off the fovea, but registered and consistent
    (keep; coverage only):** 11081_OS (centre at the patch corner),
    11094_OD, 11060_OS (centre ≤ 0.09° from an edge).
@@ -228,24 +234,22 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **11065_OS fovea map:** decide whether to exclude it (ambiguous; see
-   quality screen item 2).
-2. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
+1. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
    11086_OD, partly 11095_OD): decide whether the inner-ridge masking
    should treat them differently; they may resolve the centre better than
    the others.
-3. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
+2. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
    whether to correct, as the prior code did with gkaModelEye
    `createSceneGeometry`. More generally, whether density in system
    degrees should be corrected for each eye's optics.
-4. **Fundus orientation:** confirm independently that montages show
+3. **Fundus orientation:** confirm independently that montages show
    superior up and, for OD, nasal right; currently assumed.
-5. Rerun `runAOAllSubjects()` once the exclusions settle, then
+4. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
-6. Optional: a per-direction fit as the quality metric in `overview.png`
+5. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
-7. **Modality steps for aim 2:** decide whether the model carries a
+6. **Modality steps for aim 2:** decide whether the model carries a
    per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
    confocal) or the maps stay as they are; the steps are visible in the
    group median.

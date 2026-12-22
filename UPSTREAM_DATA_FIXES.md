@@ -138,9 +138,9 @@ where the patch was placed and, in a few cases, what it contains.
   from the patch edge (at its corner).
 - [ ] **11065_OS:** patch only 0.71° across (smallest); centre 0.40°
   away, 0.06° from the edge. Its own pit lies ~0.3° from the centre used
-  and it reads ~1.5× confocal; this subject's confocal ring is also
-  irregular (fitted centre 0.28° from the stored `fovea_coords`), so it is
-  unclear which map is off.
+  and it reads ~1.5× the subject's outer power law where confocal sits on
+  it, with the wrong slope (−0.53 vs −0.84). This subject's confocal ring
+  is also irregular (fitted centre 0.28° from the stored `fovea_coords`).
 - [ ] **11094_OD:** centre 0.39° away, 0.09° from the edge.
 - [ ] **11060_OS:** centre 0.37° away, 0.09° from the edge.
 - [ ] (milder) **11053_OD:** centre 0.36° away, 0.18° from the edge.
@@ -148,8 +148,8 @@ where the patch was placed and, in a few cases, what it contains.
   fovea (the ring of peak density, not only `fovea_coords`), and larger:
   about ±1° would reach past the confocal ring of peak density in every
   subject (median ring radius ~0.53°, up to ~0.75°).
-- **Workaround here:** the data are used where they exist; 11065_OS is an
-  open candidate for exclusion.
+- **Workaround here:** the data are used where they exist, except
+  11065_OS, whose fovea map is excluded (`aoExclusions`).
 
 ### C3. Fovea maps that look different (no central pit)
 
