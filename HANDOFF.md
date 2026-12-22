@@ -493,6 +493,13 @@ MRI session log; sheets Data, Withdrawal, Data (2)).
     log's Session 2 attempt, structurals only, per the log's note); and
     "Session 2" (14 Sep 2019, 4 RETINO runs, bayesprf done), which is not
     in the log. Our downloaded maps for 3046 come from the 14 Sep session.
+- Session 1 count: the log has Session 1 rows for 45 TOME subjects. 3006
+  and 3010 were cancelled, leaving 43 (the same 43 subjects as on
+  Flywheel). 3027 was withdrawn for movement, which gives the 42 subjects
+  with usable Session 1 data reported elsewhere; they are exactly the 42
+  with retinotopic maps.
+  3012 and 3040 each had one cancelled Session 1 attempt that was later
+  repeated.
 - TOME_3027's Session 2 retinotopy could exist on the scanner or an older
   archive if it is wanted; it was never analysed.
 - The sheet's `Axial_Length_OD/OS` agree with the `lut` values checked
