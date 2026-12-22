@@ -58,7 +58,10 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   `*_inferred_surface.zip`, `*_inferred_volume.zip` and lh/rh PNGs of
   angle, eccentricity, sigma, visual area and CMF.
   `flywheel_bayesprf_manifest.json` records the session and analysis IDs.
-  The fMRI subject IDs (TOME_30xx) differ from the AO IDs (110xx).
+  The fMRI subject IDs (TOME_30xx) differ from the AO IDs (110xx);
+  `TOME_c2cx/TOME-AOSO_SubjectInfo.xlsx` maps one to the other and
+  `TOME_Sessions.xlsx` is the MRI session log. 39 subjects have both AO
+  and retinotopic data (see `HANDOFF.md`, "Subject IDs").
 
 ## Repository layout
 

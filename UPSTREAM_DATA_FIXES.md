@@ -308,6 +308,29 @@ where the patch was placed and, in a few cases, what it contains.
 
 ---
 
+## G. Subject identity
+
+### G1. AO subjects missing from the subject table
+
+- [ ] **Problem:** `TOME-AOSO_SubjectInfo.xlsx` has no row for AO folders
+  11002_OS, 11101_OD and 11102_OD, so they have no TOME ID. Instead it
+  lists 11031 (TOME_3043), 11055 (TOME_3013) and 11061 (TOME_3012), which
+  have no folder in `rawAdaptiveOpticsData` (11055 and 11061 are in the
+  Fouriest `lut`).
+- **Fix upstream:** add the three subjects to the table, or supply AO
+  results for 11031, 11055 and 11061 (all three have retinotopic maps).
+- **Workaround here:** the three unlisted subjects are used for aims 1–2
+  only; they cannot enter aim 4.
+
+### G2. TOME_3027 Session 2 not on Flywheel
+
+- [ ] **Problem:** the session log records a Session 2 (retinotopy) for
+  TOME_3027 on 17 Nov 2017, but Flywheel holds only Session 1, so there is
+  no bayesprf result. The subject was withdrawn for movement.
+- **Workaround here:** 11077 / TOME_3027 has no cortical data.
+
+---
+
 ## Not data errors (known limits of the method)
 
 Recorded so the correction effort does not chase them:

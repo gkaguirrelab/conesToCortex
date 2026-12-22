@@ -450,7 +450,44 @@ Observations from the figures:
 
 ## Open questions for the user
 
-- A table that maps AO subject IDs (110xx) to fMRI IDs (TOME_30xx).
+- Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
+  `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).
+
+## Subject IDs: AO ↔ fMRI (2026-12-22)
+
+The user added two spreadsheets to the `TOME_c2cx/` root:
+`TOME-AOSO_SubjectInfo.xlsx` (50 rows: AOSO_ID, TOME_ID, demographics,
+refraction, acuity, axial length per eye) and `TOME_Sessions.xlsx` (the
+MRI session log; sheets Data, Withdrawal, Data (2)).
+
+- Of the 50 AO folders, 47 are in the sheet. **11002_OS, 11101_OD and
+  11102_OD are not.** The sheet's other three IDs (11031/TOME_3043,
+  11055/TOME_3013, 11061/TOME_3012) have no AO folder, though 11055 and
+  11061 appear in the Fouriest `lut` with axial lengths that match the
+  sheet. Axial length does not identify the three unlisted subjects with
+  any sheet row (single-eye matches only, to different people).
+- 39 subjects have both an AO folder and retinotopic maps. Maps also exist
+  for TOME_3043, 3013 and 3012, whose AO data are not in
+  `rawAdaptiveOpticsData`.
+- Eight sheet subjects with AO data have no maps, and why:
+
+  | AO | TOME | Reason (session log) |
+  |---|---|---|
+  | 11056 | 3006 | Withdrew at Session 1: claustrophobia |
+  | 11018 | 3010 | Withdrew at Session 1: head too big for the coil |
+  | 11077 | 3027 | Session 2 on 17 Nov 2017 (retino runs collected, repeated for movement; stopped during movie run 2) then withdrawn for movement. That session is not on Flywheel; only Session 1 is. |
+  | 11097 | 3041 | No MRI session in the log or on Flywheel |
+  | 11058 | 3047 | No MRI session in the log or on Flywheel |
+  | 11060 | 3048 | No MRI session in the log or on Flywheel |
+  | 11069 | 3049 | No MRI session in the log or on Flywheel |
+  | 11084 | 3050 | No MRI session in the log or on Flywheel |
+
+  The log's last MRI session is TOME_3046 (31 May 2019), so TOME_3047–3050
+  were probably enrolled for AO only. TOME_3027's Session 2 retinotopy
+  could exist on the scanner or an older archive if it is wanted; it was
+  never analysed.
+- The sheet's `Axial_Length_OD/OS` agree with the `lut` values checked
+  (11055, 11061); `loadAOMaps` keeps using `lut`.
 
 ## Cortical retinotopic maps (downloaded 2026-12-22)
 
@@ -462,7 +499,8 @@ Observations from the figures:
   `flywheel_bayesprf_manifest.json` there lists session/analysis IDs and
   file sizes.
 - Not available: TOME_3027 has only a Session 1; TOME_3006, 3010 and 3041
-  are not in the project at all. A wider search of all project analyses
+  are not in the project at all (reasons in "Subject IDs" above). A wider
+  search of all project analyses
   found no other pRF results apart from `analyzeprf` (3021, 3042),
   `forwardmodel` prfTimeShift runs and `retinotopy-templates` v0.1.0
   (40 sessions).
@@ -482,8 +520,7 @@ code here keeps working with the files as they are.
 
 ## Data access notes
 
-- The prior code's subject table (`TOME_subject/TOME-AOSO_SubjectInfo.xlsx`)
-  is not synced to this machine; axial lengths are available anyway from
-  each result file's `lut`.
+- The prior code's subject table is now at
+  `TOME_c2cx/TOME-AOSO_SubjectInfo.xlsx` (added 2026-12-22).
 - `Connectome_AOmontages_images/` holds lookup-table CSVs, but they are
   Dropbox online-only placeholders (0 bytes) here.
