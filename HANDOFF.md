@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## State
 
@@ -11,12 +11,16 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
 - `plotAOProfileOverview()` → `overview.png`, `profileFits.csv`;
   `summarizeFoveaJunction()` → `foveaJunction.csv`;
   `summarizeFoveaQuality()` → `foveaQuality.csv`.
-- Last full run: 2026-12-21, with all current exclusions (including
-  11060_OS and 11067_OD). 50/50 subjects OK; every output in
+- Last full run: 2026-12-22, after commit 1a83768 (11051_OD spectacle
+  correction), with all current exclusions (7 entries in `aoExclusions`)
+  and the no-ridge fallback. 50/50 subjects OK; every output in
   `results/aoMaps/` is current, including `summarizeAOGroup()` →
   `groupSummary.png`, `groupProfile.csv`, `groupFits.csv`. Combined
   profiles follow a power law closely: slope median −0.77 (IQR −0.82 to
-  −0.72), RMS residual median 0.025 log10 (`overview.png`, fit 0.35–7°).
+  −0.72), RMS residual median 0.024 log10 (`overview.png`, fit 0.35–7°).
+- Aim 1 clean-up is essentially complete: exclusions, units, scale,
+  spectacle correction and orientation are settled. Remaining items are
+  under Next steps.
 
 Aims 2–4 not started. README describes the pipeline for people.
 
@@ -260,9 +264,9 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. Rerun `runAOAllSubjects()` once the exclusions settle, then
-   `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
-   `summarizeFoveaQuality()`, and record the numbers here.
+1. After any further change: rerun `runAOAllSubjects()`, then
+   `plotAOProfileOverview()`, `summarizeFoveaJunction()`,
+   `summarizeFoveaQuality()` and `summarizeAOGroup()` (all current now).
 2. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
 3. **Modality steps for aim 2:** decide whether the model carries a
