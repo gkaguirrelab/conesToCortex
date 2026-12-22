@@ -12,7 +12,7 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
   `summarizeFoveaJunction()` → `foveaJunction.csv`;
   `summarizeFoveaQuality()` → `foveaQuality.csv`.
 - Last full run: 2026-12-22, after commit 1a83768 (11051_OD spectacle
-  correction), with all current exclusions (7 entries in `aoExclusions`)
+  correction), with all current exclusions (8 entries in `aoExclusions`)
   and the no-ridge fallback. 50/50 subjects OK; every output in
   `results/aoMaps/` is current, including `summarizeAOGroup()` →
   `groupSummary.png`, `groupProfile.csv`, `groupFits.csv`. Combined
@@ -268,11 +268,17 @@ Aim 1 loose ends, roughly in order:
    `plotAOProfileOverview()`, `summarizeFoveaJunction()`,
    `summarizeFoveaQuality()` and `summarizeAOGroup()` (all current now).
 2. Optional: a per-direction fit as the quality metric in `overview.png`
-   (the ring median mixes directions near the fovea).
-3. **Modality steps for aim 2:** decide whether the model carries a
-   per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
-   confocal) or the maps stay as they are; the steps are visible in the
-   group median.
+   (the ring median mixes directions near the fovea). A straight log-log
+   line per 30° direction gives median RMS 0.030 log10 (IQR 0.028–0.033),
+   against 0.046 for one pooled line over all points.
+
+**Decided 2026-12-22: no per-modality offsets in the aim 2 model.** With a
+straight log-log line fitted per 30° direction (0.35–7°), per-subject
+offsets were fovea ×1.01 (IQR 0.94–1.07) and split ×0.99 (0.95–1.02),
+excluding 11018_OS (not identifiable without confocal), and improved RMS
+only 0.030 → 0.029. The steps in the pooled group median come from
+mixing directions and coverage, not modality bias. The combined maps are
+modelled as they are.
 
 Then aim 2: polar transform of the combined map and a parametric model
 (prior model: two exponentials in eccentricity × polar modulation, 20
