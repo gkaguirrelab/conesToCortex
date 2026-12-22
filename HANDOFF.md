@@ -275,9 +275,15 @@ Aim 1 loose ends, roughly in order:
 Aim 2 is under way (see "Aim 2: polar density model" below). Next for
 aim 2:
 
-3. Decide whether the leftover step at 3° (confocal reading ~3–4% high as
-   it nears 3°) needs action, e.g. moving the confocal→split edge to
-   ~2.5°, or is accepted.
+3. ~~Leftover step at 3°~~ Tested 2026-12-22: rebuilding all maps with
+   the confocal→split edge at 2.5° (`results/aoMaps_split2p5`) barely
+   changed anything: median RMS 0.0279 → 0.0278, subject densities at
+   1–6° r ≥ 0.996 (medians within 0.2%), τ2 r = 0.94. The residual drop
+   between 2.9° and 3.2° persists (0.014 → 0.007 log10) even though both
+   bins are split-only at 2.5°, so it is not mainly the modality switch.
+   It coincides with the start of arm-only coverage, and residuals stay
+   negative to ~4.6° then rise at 6.6°, which suggests the double
+   exponential's peripheral shape. Edge kept at 3°.
 4. Per-subject figures of data vs fit on the four meridians, to check
    the worst fits (11065_OS 0.041, 11087_OD 0.039, 11076_OD 0.037).
 5. Choose the summary measures to carry into aim 4 (e.g. mean density
