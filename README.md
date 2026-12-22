@@ -111,6 +111,23 @@ Fovea-map and split data are first put on the confocal scale with fixed
 ratios measured where the maps overlap (`summarizeModalityOverlap`:
 ×1.046 and ×0.945). Results go to `results/aoMaps/polarModelFits.*`.
 
+## Figures
+
+Modelled on the prior analysis's figure set (`groupModelFitFigures`,
+`polarModelFigures` in retinaTOMEAnalysis), adapted to the current data
+and model:
+
+- `plotAOModelGroup` writes `results/aoMaps/figures/01–09`: model
+  components, group data and fit as polar and retinal surfaces, polar
+  images of data/fit/residual, density across polar angle, data and fit
+  by meridian, every subject's fit by meridian (with Curcio et al. 1990
+  if the rgcDisplacementMap code is on the path), the number of subjects
+  per polar cell, and distributions across subjects.
+- `plotAOSubjectModel("all")` writes one figure per subject to
+  `results/aoMaps/figures/subjects/`: data and fit surface, data and
+  residual images, density across polar angle, meridian profiles, and a
+  parameter summary with the subject's rank.
+
 ## Requirements
 
 MATLAB R2026b with the Image Processing, Optimization, Statistics and

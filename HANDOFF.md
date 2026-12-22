@@ -340,6 +340,26 @@ density at 1° 3,776 cones/deg². Polar amplitudes at 1°: cos 2θ +0.070
 (horizontal > vertical, shrinking outward), cos 4θ +0.038 (rising
 outward), cos θ +0.023 (nasal > temporal, rising outward), sin θ +0.009.
 
+## Figures (2026-12-22)
+
+`plotAOModelGroup` (group, 9 figures → `results/aoMaps/figures/`) and
+`plotAOSubjectModel` (one per subject → `figures/subjects/`), following
+the prior code's figure set. Group "data" is the mean over subjects of
+each polar cell (cells with ≥5 subjects); group "fit" is the mean of the
+subjects' fitted log density, so both are averaged the same way. For the
+Curcio et al. (1990) reference, add rgcDisplacementMap/code to the path;
+its loader uses a path relative to that project's root (and ignores a
+passed file name in one call), so plotAOModelGroup calls it from there.
+
+Observations from the figures:
+- The group residual image shows structure the model does not capture:
+  superior ~1–2° reads ~0.03 log10 below the fit, nasal-inferior
+  1.5–2.5° above it.
+- Curcio et al. (1990) lies near the upper edge of the subject fits
+  inside 1° and has a steeper drop at 2–4° on the temporal and inferior
+  meridians than any subject's fit.
+- Cones within 0.3–6°: about 145–220 thousand across subjects.
+
 ## Open questions for the user
 
 - Form and location of the cortical data when it arrives.
