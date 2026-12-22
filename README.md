@@ -109,7 +109,8 @@ each with an amplitude linear in log eccentricity (12 parameters).
 Beyond about 2.5° the data cover only the principal meridians, so the
 meridian−oblique term is tapered off over 2.2–3.2° in a way that keeps
 the meridian values: between meridians the model then varies only with
-the lower harmonics. The
+the lower harmonics. Beyond the data (7°) the amplitudes stop changing and
+all polar-angle variation is tapered off by 14°. The
 fit is in log10 to median density in polar cells (`aoPolarCells`).
 Fovea-map and split data are first put on the confocal scale with fixed
 ratios measured where the maps overlap (`summarizeModalityOverlap`:
@@ -126,7 +127,8 @@ and model:
   images of data/fit/residual, density across polar angle, data and fit
   by meridian, every subject's fit by meridian (with Curcio et al. 1990
   if the rgcDisplacementMap code is on the path), the number of subjects
-  per polar cell, and distributions across subjects.
+  per polar cell, distributions across subjects, and the model
+  extrapolated beyond the data.
 - `plotAOSubjectModel("all")` writes one figure per subject to
   `results/aoMaps/figures/subjects/`: data and fit surface, data and
   residual images, density across polar angle, meridian profiles, and a

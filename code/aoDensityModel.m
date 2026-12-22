@@ -4,6 +4,7 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 % Syntax:
 %   density = aoDensityModel(eccDeg, angleDeg, p)
 %   [density, components] = aoDensityModel(..., obliqueTaperDeg = [2.2 3.2])
+%   density = aoDensityModel(..., peripheryTaperDeg = [7 14])
 %
 % Description:
 %   Cone density is the product of an eccentricity function and a
@@ -41,6 +42,19 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 %   end across subjects: oblique cells (≥22.5° from a meridian) fall
 %   from 578 at 2.0° to 57 at 2.9°.
 %
+%   Periphery: beyond the data (7°) there is no information about polar
+%   angle at all. Two rules apply there (decided by the user
+%   2026-12-22: damp polar variation in the far periphery):
+%     - The amplitudes stop changing: Ak is evaluated at
+%       min(e, peripheryTaperDeg(1)), so their log-linear trends are not
+%       extrapolated.
+%     - The variation around the angular mean of m(e,θ) is multiplied by
+%       a raised-cosine taper v(e), 1 at peripheryTaperDeg(1) and 0 at
+%       peripheryTaperDeg(2), so density becomes independent of angle.
+%       The angular mean itself (A4·(1 − w), the flattened cos 4θ term)
+%       is kept, so the angle-averaged density is not changed.
+%   Inside peripheryTaperDeg(1) the model is unchanged.
+%
 % Inputs:
 %   eccDeg                - Numeric array. Eccentricity (deg).
 %   angleDeg              - Numeric array, same size as eccDeg. Polar
@@ -66,6 +80,10 @@ function [density, components] = aoDensityModel(eccDeg, angleDeg, p, options)
 %   obliqueTaperDeg       - 1x2 vector. Eccentricities (deg) where the
 %                           oblique taper w(e) starts and reaches 0. Use
 %                           [Inf Inf] for no taper.
+%   peripheryTaperDeg     - 1x2 vector. Eccentricities (deg) where the
+%                           periphery taper v(e) starts and reaches 0;
+%                           the first also caps the amplitude trends.
+%                           Use [Inf Inf] for neither.
 %
 % Outputs:
 %   density               - Numeric array, same size as eccDeg. Cone
@@ -88,22 +106,25 @@ arguments
     angleDeg double {mustBeEqualSize(eccDeg, angleDeg)}
     p (1,12) double
     options.obliqueTaperDeg (1,2) double = [2.2 3.2]
+    options.peripheryTaperDeg (1,2) double = [7 14]
 end
 
 base = p(1) .* exp(-eccDeg ./ p(2)) + p(3) .* exp(-eccDeg ./ p(4));
-L = log10(eccDeg);
-w = obliqueTaper(eccDeg, options.obliqueTaperDeg);
+L = log10(min(eccDeg, options.peripheryTaperDeg(1)));
+w = raisedCosineTaper(eccDeg, options.obliqueTaperDeg);
+v = raisedCosineTaper(eccDeg, options.peripheryTaperDeg);
+A4 = p(8) + p(12) .* L;
 components = { ...
-    (p(5) + p(9)  .* L) .* cosd(angleDeg), ...
-    (p(6) + p(10) .* L) .* sind(angleDeg), ...
-    (p(7) + p(11) .* L) .* cosd(2 .* angleDeg), ...
-    (p(8) + p(12) .* L) .* (w .* cosd(4 .* angleDeg) + 1 - w)};
+    v .* (p(5) + p(9)  .* L) .* cosd(angleDeg), ...
+    v .* (p(6) + p(10) .* L) .* sind(angleDeg), ...
+    v .* (p(7) + p(11) .* L) .* cosd(2 .* angleDeg), ...
+    A4 .* (v .* w .* cosd(4 .* angleDeg) + 1 - w)};
 m = components{1} + components{2} + components{3} + components{4};
 density = base .* (1 + m);
 
 end
 
-function w = obliqueTaper(e, range)
+function w = raisedCosineTaper(e, range)
 % Raised-cosine taper: 1 below range(1), 0 above range(2)
 w = ones(size(e));
 if isinf(range(1))

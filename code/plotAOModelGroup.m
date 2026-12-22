@@ -38,6 +38,10 @@ function figFiles = plotAOModelGroup(options)
 %     09 [distributions]     Histograms across subjects: cone count
 %                            within the fitted range, density at 1°,
 %                            fit RMS.
+%     10 [extrapolation]     Model beyond the data, to extrapEccDeg:
+%                            meridians and obliques with the oblique and
+%                            periphery tapers marked, and Curcio et al.
+%                            (1990) if available.
 %
 %   The Curcio reference in figure 07 is drawn only if
 %   getSplineFitToConeDensitySqDegVisual (rgcDisplacementMap project) is
@@ -59,6 +63,7 @@ function figFiles = plotAOModelGroup(options)
 %   format                - "png" or "pdf".
 %   minSubjects           - Scalar. Minimum subjects for a group cell.
 %   ringEccDeg            - Vector. Eccentricities for figure 05 (deg).
+%   extrapEccDeg          - Scalar. Outer eccentricity of figure 10.
 %   countRangeDeg         - 1x2 vector. Eccentricity range for the cone
 %                           count in figure 09 (deg).
 %
@@ -80,6 +85,7 @@ arguments
     options.minSubjects (1,1) double = 5
     options.ringEccDeg (1,:) double = [0.3 0.5 1 2 4 6]
     options.countRangeDeg (1,2) double = [0.3 6]
+    options.extrapEccDeg (1,1) double = 20
 end
 
 figDir = string(options.figDir);
@@ -347,9 +353,78 @@ ylabel(ax, 'Subjects');
 title(tl, 'Distributions across subjects');
 figFiles(end+1) = save1(fig, "09_distributions");
 
+
+%% 10 Extrapolation beyond the data
+fig = figure('Visible', 'off', 'Position', [0 0 1300 600]);
+tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
+eExt = logspace(log10(0.2), log10(options.extrapEccDeg), 120);
+angSet = [0 45 90 135 180 225 270 315];
+angCols = [lines(4); 0.55*ones(4,3)];
+angOrder = [1 5 2 6 3 7 4 8];
+logExt = zeros(nSub, numel(eExt), numel(angSet));
+for i = 1:nSub
+    for k = 1:numel(angSet)
+        logExt(i,:,k) = log10(aoDensityModel(eExt, angSet(k) + 0*eExt, P(i,:)));
+    end
+end
+meanExt = squeeze(mean(logExt, 1));
+ax = nexttile(tl);
+hold(ax, 'on');
+names = ["Nasal" "Superior" "Temporal" "Inferior"];
+for k = 1:numel(angSet)
+    if mod(angSet(k), 90) == 0
+        st = '-'; nm = names(angSet(k)/90 + 1);
+    else
+        st = ':'; nm = sprintf('%d° (oblique)', angSet(k));
+    end
+    plot(ax, eExt, 10.^meanExt(:,k), st, 'Color', angCols(angOrder(k),:), ...
+        'LineWidth', 1.5, 'DisplayName', nm);
+end
+if ~isempty(curcio)
+    plot(ax, eExt, curcio{1}(eExt), '-r', 'LineWidth', 2.5, ...
+        'DisplayName', 'Curcio 1990, nasal');
+end
+shadeZones(ax);
+set(ax, 'XScale', 'log', 'YScale', 'log');
+xlim(ax, eExt([1 end]));
+xlabel(ax, 'Eccentricity (deg)');
+ylabel(ax, 'Density (cones/deg²)');
+legend(ax, 'Location', 'southwest', 'NumColumns', 2);
+grid(ax, 'on');
+title(ax, 'Group model (mean of subject fits in log)');
+ax = nexttile(tl);
+hold(ax, 'on');
+rel = meanExt - log10(mean(10.^meanExt, 2));
+for k = 1:numel(angSet)
+    if mod(angSet(k), 90) == 0, st = '-'; else, st = ':'; end
+    plot(ax, eExt, 100 * (10.^rel(:,k) - 1), st, ...
+        'Color', angCols(angOrder(k),:), 'LineWidth', 1.5);
+end
+shadeZones(ax);
+yline(ax, 0, 'k-');
+set(ax, 'XScale', 'log');
+xlim(ax, eExt([1 end]));
+xlabel(ax, 'Eccentricity (deg)');
+ylabel(ax, 'Difference from mean over these angles (%)');
+grid(ax, 'on');
+title(ax, 'Polar-angle variation');
+title(tl, {'Model beyond the data', ['Shaded: oblique taper ' ...
+    '2.2–3.2° (meridian data only beyond); periphery taper 7–14° (no data)']});
+figFiles(end+1) = save1(fig, "10_extrapolation");
+
 end
 
 %% Local functions
+
+function shadeZones(ax)
+% Mark the oblique and periphery taper zones
+yl = ylim(ax);
+xregion(ax, 2.2, 3.2, 'FaceColor', [0.5 0.3 0.8], 'FaceAlpha', 0.1, ...
+    'HandleVisibility', 'off');
+xregion(ax, 7, 14, 'FaceColor', [0.5 0.5 0.5], 'FaceAlpha', 0.15, ...
+    'HandleVisibility', 'off');
+ylim(ax, yl);
+end
 
 function G = groupCells(fits, minSubjects)
 % Stack every subject's polar cells into ecc x angle cubes

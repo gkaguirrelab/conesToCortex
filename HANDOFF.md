@@ -345,9 +345,20 @@ median RMS unchanged (0.0279); meridian densities at 4° r ≥ 0.998 with
 the untapered fit; angle-mean density at 4° rises 1,197 → 1,284 because
 the obliques no longer dip below the meridians. `meanDensity_*` in
 polarModelFits.csv is now the model averaged over 0–359°.
-Still open: beyond 7° (no data at all) the amplitudes keep changing
-linearly in log e (A4, now isotropic beyond 3.2°, keeps rising); a
-far-periphery rule is not yet set.
+**Periphery taper (decided by the user 2026-12-22):** damp polar
+variation beyond the data. In `aoDensityModel` (`peripheryTaperDeg`,
+default [7 14]): the amplitudes are evaluated at min(e, 7°), so their
+log-linear trends stop at the edge of the data, and the variation around
+the angular mean is multiplied by a raised-cosine taper from 1 at 7° to 0
+at 14°, so density is independent of angle beyond 14°. The angular mean
+is kept. Fits and every derived value within 7° are identical to before.
+Figure `10_extrapolation` shows the model to 20°.
+
+**Open: eccentricity extrapolation beyond 7°.** The double exponential
+(τ2 ≈ 7°) falls much faster than Curcio et al. (1990) beyond ~10°: group
+model ~130 cones/deg² at 20° against ~460 for Curcio (nasal). Matters if
+aim 4 uses retinotopy beyond the AO data; needs a rule (e.g. a floor or
+a third term constrained by histology) before then.
 
 **Results (50/50 fitted, all converged):** median RMS 0.028 log10 (range
 0.021–0.041). Medians: a1 10,040, τ1 0.62°, a2 2,088, τ2 7.1°; mean
