@@ -450,7 +450,27 @@ Observations from the figures:
 
 ## Open questions for the user
 
-- Form and location of the cortical data when it arrives.
+- A table that maps AO subject IDs (110xx) to fMRI IDs (TOME_30xx).
+
+## Cortical retinotopic maps (downloaded 2026-12-22)
+
+- Source: Flywheel flywheel.upenn.io, group `tome` (label "Connectome"),
+  project `tome` (id 5a15f72fe108ff001bc0d2ca). Every analysis made by gear
+  `bayesprf` v0.2.5 (Nov 2019, all complete): one per subject, in
+  "Session 2" (TOME_3004 and TOME_3031: "Session 2b").
+- 42 subjects, 15 files each, in `TOME_c2cx/retinotopicMaps/<subject>/`;
+  `flywheel_bayesprf_manifest.json` there lists session/analysis IDs and
+  file sizes.
+- Not available: TOME_3027 has only a Session 1; TOME_3006, 3010 and 3041
+  are not in the project at all. A wider search of all project analyses
+  found no other pRF results apart from `analyzeprf` (3021, 3042),
+  `forwardmodel` prfTimeShift runs and `retinotopy-templates` v0.1.0
+  (40 sessions).
+- Downloaded with the Flywheel Python SDK (`flywheel-sdk`, key in
+  `~/.config/flywheel/user.json`); the `fw-beta` CLI has no download
+  command. Group IDs, not labels, work in paths: use `tome`, not
+  `Connectome`.
+- Not yet inspected: the contents of `*_cmfResults.mat` and the zips.
 
 ## Upstream data problems
 

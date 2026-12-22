@@ -51,7 +51,14 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   non-zero only in the foveal patch. Units and canvas size differ for at
   least one subject (see `HANDOFF.md`). Problems found in the source data
   are listed in `UPSTREAM_DATA_FIXES.md`.
-- Cortical retinotopic data will be added to `TOME_c2cx/` later.
+- Cortical retinotopic maps are in `TOME_c2cx/retinotopicMaps/TOME_30xx/`:
+  the outputs of the Flywheel gear `bayesprf` v0.2.5 (project
+  tome/tome, Session 2), 42 subjects. Each folder holds
+  `*_cmfResults.mat`, `*_cmfPlots.pdf`, `*_cifti_maps.zip`,
+  `*_inferred_surface.zip`, `*_inferred_volume.zip` and lh/rh PNGs of
+  angle, eccentricity, sigma, visual area and CMF.
+  `flywheel_bayesprf_manifest.json` records the session and analysis IDs.
+  The fMRI subject IDs (TOME_30xx) differ from the AO IDs (110xx).
 
 ## Repository layout
 
