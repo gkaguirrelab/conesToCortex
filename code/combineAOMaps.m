@@ -72,6 +72,10 @@ function [combined, sourceMap] = combineAOMaps(gridMaps, xDeg, yDeg, options)
 %                           foveaMaxDeg, e.g. inside the confocal ridge.
 %   fillGaps              - Logical. Fill points that have no value with
 %                           another source.
+%   fillMask              - Logical matrix the size of the grid, or [].
+%                           Fill gaps as fillGaps does, but only at these
+%                           points (used for exclusions marked fill in
+%                           aoExclusions).
 %
 % Outputs:
 %   combined              - Matrix. Combined density on the grid.
@@ -98,6 +102,7 @@ arguments
     options.maxEccDeg (1,1) double {mustBePositive} = 7
     options.extendFoveaMask logical = logical([])
     options.fillGaps (1,1) logical = false
+    options.fillMask logical = logical([])
 end
 
 % Without a confocal map, split takes over from closer in
@@ -160,7 +165,12 @@ sourceMap(used(:,:,3)) = 3;
 sourceMap(used(:,:,1) & used(:,:,2)) = 4;
 sourceMap(used(:,:,2) & used(:,:,3)) = 5;
 
-if options.fillGaps
+if options.fillGaps || any(options.fillMask(:))
+    if options.fillGaps
+        fillWhere = true(gridSize);
+    else
+        fillWhere = options.fillMask;
+    end
     band = ones(gridSize);
     band(ecc >= options.foveaMaxDeg) = 2;
     band(ecc >= options.splitMinDeg) = 3;
@@ -169,7 +179,7 @@ if options.fillGaps
         % Outward first, then inward
         for oo = [ss+1:3, ss-1:-1:1]
             layer = stack(:,:,oo);
-            fill = band == ss & isnan(combined) & ~isnan(layer);
+            fill = band == ss & fillWhere & isnan(combined) & ~isnan(layer);
             combined(fill) = layer(fill);
             sourceMap(fill) = oo;
         end

@@ -124,7 +124,8 @@ ppd = maps.pixelsPerDeg;
 
 % Hand-tuned exclusions (aoExclusions). A whole-map entry drops the map,
 % which is then treated as absent; a region entry is applied on the grid,
-% before cleaning.
+% before cleaning. A region marked fill takes the next source's values
+% there when combining.
 excl = aoExclusions(subject);
 if ~options.applyExclusions
     excl = excl([], :);
@@ -134,7 +135,7 @@ isWhole = excl.eccMinDeg <= 0 & isinf(excl.eccMaxDeg) & ...
 for jj = find(isWhole)'
     maps.(excl.source(jj)) = [];
 end
-excluded = excl(:, {'source','eccMinDeg','eccMaxDeg','angleMinDeg','angleMaxDeg'});
+excluded = excl(:, {'source','eccMinDeg','eccMaxDeg','angleMinDeg','angleMaxDeg','fill'});
 
 % 2. Foveal center
 if ~isempty(maps.confocal)
@@ -199,6 +200,7 @@ end
     foveaBlendDeg = options.foveaBlendDeg, ...
     splitBlendDeg = options.splitBlendDeg, ...
     extendFoveaMask = extendMask, fillGaps = options.fillGaps, ...
+    fillMask = exclusionMask(excl(excl.fill & ~isWhole, :), xDeg, yDeg), ...
     maxEccDeg = options.combinedMaxEccDeg);
 
 out = struct('subject', subject, 'eye', maps.eye, 'excluded', {excluded}, ...

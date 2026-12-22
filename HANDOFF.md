@@ -58,11 +58,21 @@ Aims 2–4 not started. README describes the pipeline for people.
   reason. These live in `aoExclusions.m`: source + eccentricity range +
   polar-angle range (pseudo-OD grid, 0° nasal, 90° superior; wraps if
   min > max). Whole-map entries drop the map; region entries are applied
-  on the grid before cleaning. `processAOSubject` applies them
+  on the grid before cleaning; `fill = true` lets combineAOMaps use the
+  next source there (outward first). `processAOSubject` applies them
   (`applyExclusions = false` to skip). Current: 11088_OD fovea map;
   11101_OD split inferior (240–300°) beyond 3.5°; 11101_OD split nasal
-  (330–30°) beyond 6°. Still candidates: 11099_OD ~2.5° confocal bump,
-  11065_OS fovea map (ambiguous).
+  (330–30°) beyond 6°; 11099_OD confocal superior (45–135°) and inferior
+  (225–315°) at 2.1–3°, filled from split. Still a candidate: 11065_OS
+  fovea map (ambiguous).
+- **Vertical-arm confocal bump (2026-12-21):** at 2.1–3° in the superior
+  and inferior arms (edge of the central square of the montage),
+  confocal/split rises in many subjects: median +0.014 (superior) and
+  +0.029 (inferior) log10; nasal/temporal ~0. Large in 11099_OD (0.22),
+  11101_OD (0.20), 11060_OS (0.18), 11064_OS (0.15), 11077_OS (0.14),
+  11067_OD (0.13). A general switch to split at 2.1° in the vertical arms
+  makes 34 of 49 profiles less straight (split reads ~5–8% lower), so it
+  is handled per subject; so far only 11099_OD.
 
 ## Findings
 
@@ -166,9 +176,9 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 - 11101_OD: noisy split periphery; two regions excluded (see Decisions).
   RMS 0.083 → 0.023, slope −0.69 → −0.76. Its confocal arms beyond 3° are
   also noisy but are not used (split is used there).
-- 11099_OD: confocal bump at ~2.5–2.7° at the edge of the central square of
-  the montage (within the confocal band). The prior code hand-picked this
-  subject's center.
+- 11099_OD: confocal bump at 2.1–3° in the vertical arms, replaced by
+  split (see Decisions). RMS 0.043 → 0.032. The prior code hand-picked
+  this subject's center.
 - 11002_OS: fovea map registers but contributes almost nothing.
 - 11052_OD: no fovea map; 11088_OD: fovea map excluded (combined map
   starts at 0.55°, profile RMS 0.015). 11018_OS: no confocal map.
@@ -179,8 +189,9 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 
 ## Next steps
 
-1. Decide on 11051 magnification correction and the
-   11099_OD bump.
+1. Decide on 11051 magnification correction, and whether the other
+   subjects with a vertical-arm confocal bump (11060_OS, 11064_OS,
+   11077_OS, 11067_OD) need the 11099_OD treatment.
 2. Confirm fundus-view orientation (superior up, nasal right for OD)
    independently; currently assumed.
 3. A per-direction fit would be a better quality metric than the ring
