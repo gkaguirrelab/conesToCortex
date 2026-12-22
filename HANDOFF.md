@@ -22,7 +22,17 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
   spectacle correction and orientation are settled. Remaining items are
   under Next steps.
 
-Aims 2–4 not started. README describes the pipeline for people.
+Aim 2 (polar density model) is fitted for all 50 subjects (see "Aim 2"
+below): `fitAOPolarModelAll()` → `results/aoMaps/polarModelFits.csv/.mat/
+.png`; figures from `plotAOModelGroup()` (10 group figures) and
+`plotAOSubjectModel("all")` → `results/aoMaps/figures/`. All current as of
+commit bfcdb88. Model: exponential + power law in eccentricity (e0 fixed
+0.5°) × fixed-phase Fourier polar modulation with log-linear amplitudes,
+oblique taper 2.2–3.2°, periphery taper 7–14°; fovea and split data put
+on the confocal scale with fixed ratios ×1.046 / ×0.945. Median RMS
+0.0274 log10.
+
+Aims 3–4 not started. README describes the pipeline for people.
 
 ## Pipeline (`processAOSubject`)
 
@@ -272,24 +282,27 @@ Aim 1 loose ends, roughly in order:
    line per 30° direction gives median RMS 0.030 log10 (IQR 0.028–0.033),
    against 0.046 for one pooled line over all points.
 
-Aim 2 is under way (see "Aim 2: polar density model" below). Next for
-aim 2:
+Aim 2, roughly in order:
 
-3. ~~Leftover step at 3°~~ Tested 2026-12-22: rebuilding all maps with
-   the confocal→split edge at 2.5° (`results/aoMaps_split2p5`) barely
-   changed anything: median RMS 0.0279 → 0.0278, subject densities at
-   1–6° r ≥ 0.996 (medians within 0.2%), τ2 r = 0.94. The residual drop
-   between 2.9° and 3.2° persists (0.014 → 0.007 log10) even though both
-   bins are split-only at 2.5°, so it is not mainly the modality switch.
-   It coincides with the start of arm-only coverage, and residuals stay
-   negative to ~4.6° then rise at 6.6°, which suggests the double
-   exponential's peripheral shape. Edge kept at 3°.
-4. Per-subject figures of data vs fit on the four meridians, to check
-   the worst fits (11065_OS 0.041, 11087_OD 0.039, 11076_OD 0.037).
-5. Choose the summary measures to carry into aim 4 (e.g. mean density
-   at 1°, τ/amplitude parameters, meridian asymmetries), and check their
-   reliability (e.g. split-half by angle). Use own-LUT axial length for
-   anything in mm.
+3. Choose the summary measures to carry into aim 4 (e.g. mean density
+   at 1°, k, polar amplitudes, meridian asymmetries, cone count within a
+   range), and check their reliability (e.g. split-half by angle or by
+   modality). Use own-LUT axial length for anything in mm.
+4. Look at the worst fits in `figures/subjects/` (11065_OS 0.041,
+   11087_OD, 11076_OD, 11101_OD ~0.036–0.038).
+5. Group residual structure the model misses (figure 04): superior ~1–2°
+   ~0.03 log10 below the fit, nasal-inferior 1.5–2.5° above. Decide
+   whether it matters for aim 4.
+6. Beyond 7° the model is extrapolation (power-law tail agrees with
+   Curcio et al. 1990; polar variation tapered off by 14°). Decide what
+   eccentricity range aim 4 may use.
+
+Done 2026-12-22:
+- Split edge at 2.5° tested (`results/aoMaps_split2p5`, can go to the
+  Trash): no meaningful change (RMS 0.0279 → 0.0278; subject densities
+  r ≥ 0.996); edge kept at 3°. With the current model the residuals by
+  eccentricity are within ±0.007 log10 everywhere from 1.6° to 6.6°; a
+  small dip remains at 3.2–4.6° (−0.005 to −0.007).
 
 ## Aim 2: polar density model (2026-12-22)
 
@@ -381,7 +394,7 @@ outward), cos θ +0.023 (nasal > temporal, rising outward), sin θ +0.009.
 
 ## Figures (2026-12-22)
 
-`plotAOModelGroup` (group, 9 figures → `results/aoMaps/figures/`) and
+`plotAOModelGroup` (group, 10 figures → `results/aoMaps/figures/`) and
 `plotAOSubjectModel` (one per subject → `figures/subjects/`), following
 the prior code's figure set. Group "data" is the mean over subjects of
 each polar cell (cells with ≥5 subjects); group "fit" is the mean of the
@@ -396,7 +409,8 @@ Observations from the figures:
   1.5–2.5° above it.
 - Curcio et al. (1990) lies near the upper edge of the subject fits
   inside 1° and has a steeper drop at 2–4° on the temporal and inferior
-  meridians than any subject's fit.
+  meridians than any subject's fit. Beyond 7° the group model (figure
+  10) follows Curcio to 20°.
 - Cones within 0.3–6°: about 145–220 thousand across subjects.
 
 ## Open questions for the user
