@@ -253,8 +253,23 @@ The band switches show in the group median: a step down at 0.55°
 
 Aim 1 loose ends, roughly in order:
 
-1. **Fundus orientation:** confirm independently that montages show
-   superior up and, for OD, nasal right; currently assumed.
+1. **Fundus orientation** (checked 2026-12-22, partly settled):
+   - No location metadata in the files: tile names (`fNames`) carry only
+     video numbers; `imbox` gives each tile's canvas position.
+   - Left/right mirroring is consistent: in pseudo-OD coordinates the arm
+     acquisition order (median video number per arm) is superior >
+     inferior > nasal > temporal in 18/27 OD and 14/23 OS, and nasal
+     before temporal in 32/50. A protocol defined on the instrument's
+     screen would give opposite orders after mirroring OS.
+   - No 90° rotation: density is 12–20% higher along the axis we call
+     horizontal (94% of subjects), the known horizontal streak.
+   - Up = superior is supported weakly: superior > inferior by ~10% beyond
+     2° here, as one flood-illumination AO study reports
+     (PMC5770065); nasal ≈ temporal here and there.
+   - Not settled: absolute nasal vs temporal (a global left-right flip of
+     every montage would not change any of the above). Vessel shadows in
+     `blendedim` are swamped by tile-to-tile shading at this scale. Needs
+     the imaging lab's display convention (user to confirm).
 2. Rerun `runAOAllSubjects()` once the exclusions settle, then
    `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
    `summarizeFoveaQuality()`, and record the numbers here.
