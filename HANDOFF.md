@@ -189,6 +189,25 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 - 11051: spectacle magnification (−8.5 D) not corrected; prior code scaled
   its maps with gkaModelEye `createSceneGeometry`.
 
+## Group summary (2026-12-21, `summarizeAOGroup`)
+
+Outputs `groupSummary.png`, `groupProfile.csv`, `groupFits.csv` in
+`results/aoMaps/`. Median density over all angles: 7,900 cones/deg² at
+0.37°, 3,590 at 1°, 1,970 at 2°, 1,490 at 3°, 1,010 at 5°, 860 at 6.6°.
+Across-subject CV 9–13% at every eccentricity. Per-subject power law
+(0.35–7°): slope median −0.79 (IQR −0.84 to −0.76, range −0.90 to −0.69);
+density at 1° median 3,640 (range 2,920–4,330); slope and level
+uncorrelated (r = −0.19, p = 0.2); RMS median 0.023. OD and OS alike.
+Anisotropy: horizontal/vertical 1.12–1.20 at 0.7–2°, 94% of subjects
+> 1 over 1–4°; nasal ≈ temporal (1.01); superior/inferior rises from 1.0
+inside 1.5° to 1.10–1.13 at 4–7° (depends on the unconfirmed
+orientation). Ring profiles at 0.75° and 1.5°: peaks on the horizontal
+meridian (+10–16%), troughs at the obliques (−8 to −15%, deepest
+superior-temporal ~120°). Beyond ~2.5° only the four arms have data.
+The band switches show in the group median: a step down at 0.55°
+(fovea ~8% above confocal) and a flattening then drop around 2–3°
+(vertical-arm confocal bump, then confocal → split).
+
 ## Next steps
 
 Aim 1 loose ends, roughly in order:
@@ -219,6 +238,10 @@ Aim 1 loose ends, roughly in order:
    `summarizeFoveaQuality()`, and record the numbers here.
 7. Optional: a per-direction fit as the quality metric in `overview.png`
    (the ring median mixes directions near the fovea).
+8. **Modality steps for aim 2:** decide whether the model carries a
+   per-modality offset (fovea ~+8% vs confocal; split ~−5–8% vs
+   confocal) or the maps stay as they are; the steps are visible in the
+   group median.
 
 Then aim 2: polar transform of the combined map and a parametric model
 (prior model: two exponentials in eccentricity × polar modulation, 20
