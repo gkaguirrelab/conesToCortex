@@ -11,10 +11,14 @@ Aim 1 (combined cone density maps) is working for all 50 subjects.
 - `plotAOProfileOverview()` → `overview.png`, `profileFits.csv`;
   `summarizeFoveaJunction()` → `foveaJunction.csv`;
   `summarizeFoveaQuality()` → `foveaQuality.csv`.
-- Last full run: 2026-12-21, after commit "Drop fovea values below those
-  farther out". 50/50 subjects OK. Combined profiles follow a power law
-  closely: slope median −0.77 (IQR −0.82 to −0.72), RMS residual median
-  0.025 log10 (fit 0.35–7°).
+- Last full run: 2026-12-21, after commit 54b3478 (true canvas scale and
+  own axial length). 50/50 subjects OK. 11101_OD and 11099_OD were then
+  rerun alone for their exclusions (b011709); the overview, junction and
+  quality summaries are current, and `summary.csv` is current except that
+  its 11101_OD and 11099_OD rows predate their exclusions (centre fields
+  unaffected). Combined profiles follow a power law closely: slope median
+  −0.77 (IQR −0.82 to −0.72), RMS residual median 0.025 log10 (fit
+  0.35–7°).
 
 Aims 2–4 not started. README describes the pipeline for people.
 
@@ -126,8 +130,8 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
    a different setting in the fovea pass; plausible data, but the inner
    masking treats them like the others.
 5. **Saved on a scaled canvas in cones/µm² (corrected in loadAOMaps):**
-   11002_OS, 11015_OD, 11018_OS. 11015_OD reads lowest of all relative to
-   confocal (0.83–0.89×).
+   11002_OS, 11015_OD, 11018_OS. 11015_OD read lowest of all relative to
+   confocal (0.83–0.89×) until the own-axial-length fix; now 0.95–1.00×.
 6. **Registered, but well above confocal where both exist (weaker
    evidence; confocal may underestimate near its own ridge):** 11087_OD
    1.65×, 11028_OD 1.41× (also a large low region, 28% removed),
@@ -182,25 +186,54 @@ the nearest patch edge; fovea/confocal where both exist 1.05 (IQR
 - 11002_OS: fovea map registers but contributes almost nothing.
 - 11052_OD: no fovea map; 11088_OD: fovea map excluded (combined map
   starts at 0.55°, profile RMS 0.015). 11018_OS: no confocal map.
-  `summary.csv` still holds 11088_OD's pre-exclusion row until the next
-  `runAOAllSubjects`; the other summaries are refreshed.
 - 11051: spectacle magnification (−8.5 D) not corrected; prior code scaled
   its maps with gkaModelEye `createSceneGeometry`.
 
 ## Next steps
 
-1. Decide on 11051 magnification correction, and whether the other
-   subjects with a vertical-arm confocal bump (11060_OS, 11064_OS,
-   11077_OS, 11067_OD) need the 11099_OD treatment.
-2. Confirm fundus-view orientation (superior up, nasal right for OD)
-   independently; currently assumed.
-3. A per-direction fit would be a better quality metric than the ring
-   median in `overview.png`.
-4. Aim 2: polar transform of the combined map and the parametric model fit
-   (prior model: two exponentials in eccentricity × polar modulation, 20
-   parameters; note the combined profiles are closer to a power law).
+Aim 1 loose ends, roughly in order:
+
+1. **Vertical-arm confocal bump, other subjects.** Look at 11060_OS
+   (0.18), 11064_OS (0.15), 11077_OS (0.14) and 11067_OD (0.13) the way
+   11099_OD was handled: residual map against the subject's power law
+   (scratch method: fit log10 combined vs log10 eccentricity over
+   0.35–7°, map residuals, tabulate by 60° direction × 1° ring), check
+   that split is smooth across 2.1–3°, and add a `fill = true` confocal
+   exclusion to `aoExclusions` only where the bump clearly raises the
+   misfit. In the group test of a 2.1° switch, 11060_OS and 11067_OD were
+   among the six most improved; 11064_OS and 11077_OS were not.
+2. **11065_OS fovea map:** decide whether to exclude it (ambiguous; see
+   quality screen item 2).
+3. **Fovea maps with no central pit** (11067_OD, 11075_OS, 11084_OD,
+   11086_OD, partly 11095_OD): decide whether the inner-ridge masking
+   should treat them differently; they may resolve the centre better than
+   the others.
+4. **11051 spectacle magnification** (−8.5 D; LUT AL 26.05 mm): decide
+   whether to correct, as the prior code did with gkaModelEye
+   `createSceneGeometry`. More generally, whether density in system
+   degrees should be corrected for each eye's optics.
+5. **Fundus orientation:** confirm independently that montages show
+   superior up and, for OD, nasal right; currently assumed.
+6. Rerun `runAOAllSubjects()` once the exclusions settle, then
+   `plotAOProfileOverview()`, `summarizeFoveaJunction()` and
+   `summarizeFoveaQuality()`, and record the numbers here.
+7. Optional: a per-direction fit as the quality metric in `overview.png`
+   (the ring median mixes directions near the fovea).
+
+Then aim 2: polar transform of the combined map and a parametric model
+(prior model: two exponentials in eccentricity × polar modulation, 20
+parameters; the combined profiles here are closer to a power law, slope
+≈ −0.77). Use own-LUT axial length for anything in mm.
 
 ## Open questions for the user
 
 - Whether 11051's spectacle-magnification correction still applies.
 - Form and location of the cortical data when it arrives.
+
+## Data access notes
+
+- The prior code's subject table (`TOME_subject/TOME-AOSO_SubjectInfo.xlsx`)
+  is not synced to this machine; axial lengths are available anyway from
+  each result file's `lut`.
+- `Connectome_AOmontages_images/` holds lookup-table CSVs, but they are
+  Dropbox online-only placeholders (0 bytes) here.
