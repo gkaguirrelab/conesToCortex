@@ -96,6 +96,21 @@ Each subject's result (`<subject>.mat`) and diagnostic figure
 (`<subject>.png`) go to `results/aoMaps/`. `HANDOFF.md` records the
 reasoning behind each choice.
 
+## Aim 2: polar density model
+
+`fitAOPolarModelAll` fits `aoDensityModel` to every combined map:
+
+    D(e,θ) = [a1·exp(−e/τ1) + a2·exp(−e/τ2)] · (1 + Σ Ak(e)·Fk(θ))
+
+a double exponential in eccentricity times a polar-angle modulation with
+four fixed-phase components (cos θ nasal−temporal, sin θ
+superior−inferior, cos 2θ horizontal−vertical, cos 4θ meridian−oblique),
+each with an amplitude linear in log eccentricity (12 parameters). The
+fit is in log10 to median density in polar cells (`aoPolarCells`).
+Fovea-map and split data are first put on the confocal scale with fixed
+ratios measured where the maps overlap (`summarizeModalityOverlap`:
+×1.046 and ×0.945). Results go to `results/aoMaps/polarModelFits.*`.
+
 ## Requirements
 
 MATLAB R2026b with the Image Processing, Optimization, Statistics and

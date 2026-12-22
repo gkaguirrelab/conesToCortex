@@ -272,18 +272,67 @@ Aim 1 loose ends, roughly in order:
    line per 30° direction gives median RMS 0.030 log10 (IQR 0.028–0.033),
    against 0.046 for one pooled line over all points.
 
-**Decided 2026-12-22: no per-modality offsets in the aim 2 model.** With a
-straight log-log line fitted per 30° direction (0.35–7°), per-subject
-offsets were fovea ×1.01 (IQR 0.94–1.07) and split ×0.99 (0.95–1.02),
-excluding 11018_OS (not identifiable without confocal), and improved RMS
-only 0.030 → 0.029. The steps in the pooled group median come from
-mixing directions and coverage, not modality bias. The combined maps are
-modelled as they are.
+Aim 2 is under way (see "Aim 2: polar density model" below). Next for
+aim 2:
 
-Then aim 2: polar transform of the combined map and a parametric model
-(prior model: two exponentials in eccentricity × polar modulation, 20
-parameters; the combined profiles here are closer to a power law, slope
-≈ −0.77). Use own-LUT axial length for anything in mm.
+3. Decide whether the leftover step at 3° (confocal reading ~3–4% high as
+   it nears 3°) needs action, e.g. moving the confocal→split edge to
+   ~2.5°, or is accepted.
+4. Per-subject figures of data vs fit on the four meridians, to check
+   the worst fits (11065_OS 0.041, 11087_OD 0.039, 11076_OD 0.037).
+5. Choose the summary measures to carry into aim 4 (e.g. mean density
+   at 1°, τ/amplitude parameters, meridian asymmetries), and check their
+   reliability (e.g. split-half by angle). Use own-LUT axial length for
+   anything in mm.
+
+## Aim 2: polar density model (2026-12-22)
+
+Code: `aoDensityModel` (model), `aoPolarCells` (polar binning),
+`fitAOPolarModel` (one subject), `fitAOPolarModelAll` (all subjects →
+`results/aoMaps/polarModelFits.csv/.mat/.png`),
+`summarizeModalityOverlap` (modality ratios → `modalityOverlap.csv`).
+
+**Model (decided by the user):**
+D(e,θ) = [a1·exp(−e/τ1) + a2·exp(−e/τ2)] · (1 + Σ Ak(e)·Fk(θ)), with
+F = cos θ (N−T), sin θ (S−I), cos 2θ (H−V), cos 4θ (meridian−oblique),
+fixed phase, and Ak(e) = αk + βk·log10(e): 12 parameters. Fitted in
+log10 to the median of polar cells (30 log-ecc bins 0.2–7° × 24 angle
+bins of 15°, ≥5 grid points; ~380 cells per subject), each cell weighted
+equally, lsqnonlin with 5 starts.
+
+Why: across subjects, BIC favoured the double exponential over a pure,
+curved or shifted power law in 76% of subjects (power law overshoots
++0.05 log10 near 0.27°), and eccentricity-dependent polar amplitudes
+over constant ones in ~80%. Cells are spatially correlated, so BIC
+overstates the evidence. Beyond ~2.5° only the arms have data, so cos 4θ
+is not separable from the level there and oblique predictions are
+extrapolation.
+
+**Modality offsets (decided by the user, fixed across subjects).** With
+the double exponential, residuals stepped at the band edges (+0.018 at
+0.55°, +0.034 log10 at 3°). An earlier test with a straight log-log line
+had shown no offsets, but the line's curvature misfit cancelled them.
+Options compared:
+- Fitted per-subject offsets (fovea ×1.07, split ×0.90) removed the
+  steps but absorb real differences: they reshuffled subjects' density
+  at 5° (r = 0.82 vs fixed) and the split offset correlated −0.38 with
+  the subject's own 5° density.
+- **Chosen:** fixed ratios measured where the modalities overlap on the
+  same cones (`summarizeModalityOverlap`): fovea/confocal ×1.046 (35
+  subjects with ≥50 overlapping points), split/confocal ×0.945 (1.5–3°,
+  49 subjects). Fovea and split data are divided by these before
+  fitting, so the fit is on the confocal scale (11018_OS included).
+  Steps: 0.55° 0.018 → 0.004; 3° 0.034 → 0.016. The leftover 3° step is
+  confocal reading high as it nears 3°. A subject's own split/confocal
+  ratio is reliable (horizontal vs vertical arms r = 0.73) but varies
+  little (SD 0.012 log10, ~3%), against a between-subject SD of ~11% in
+  density beyond 3°.
+
+**Results (50/50 fitted, all converged):** median RMS 0.028 log10 (range
+0.021–0.041). Medians: a1 10,040, τ1 0.62°, a2 2,088, τ2 7.1°; mean
+density at 1° 3,776 cones/deg². Polar amplitudes at 1°: cos 2θ +0.070
+(horizontal > vertical, shrinking outward), cos 4θ +0.038 (rising
+outward), cos θ +0.023 (nasal > temporal, rising outward), sin θ +0.009.
 
 ## Open questions for the user
 
