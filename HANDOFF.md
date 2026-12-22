@@ -482,10 +482,19 @@ MRI session log; sheets Data, Withdrawal, Data (2)).
   | 11069 | 3049 | No MRI session in the log or on Flywheel |
   | 11084 | 3050 | No MRI session in the log or on Flywheel |
 
-  The log's last MRI session is TOME_3046 (31 May 2019), so TOME_3047–3050
-  were probably enrolled for AO only. TOME_3027's Session 2 retinotopy
-  could exist on the scanner or an older archive if it is wanted; it was
-  never analysed.
+  The log's last entry is TOME_3046 (31 May 2019), but the log is
+  incomplete after that (see TOME_3046 below); TOME_3047–3050 have no
+  sessions on Flywheel either, so were probably enrolled for AO only.
+- TOME_3045 and 3046 (checked 2026-12-22 across all Flywheel projects the
+  key can see; only the tome project has them):
+  - 3045: Session 1 (23 Apr 2019) and Session 2 (26 Apr 2019, 4 RETINO
+    runs, bayesprf done). Matches the log.
+  - 3046: Session 1 (10 Apr 2019); "Anatomical Scans" (31 May 2019: the
+    log's Session 2 attempt, structurals only, per the log's note); and
+    "Session 2" (14 Sep 2019, 4 RETINO runs, bayesprf done), which is not
+    in the log. Our downloaded maps for 3046 come from the 14 Sep session.
+- TOME_3027's Session 2 retinotopy could exist on the scanner or an older
+  archive if it is wanted; it was never analysed.
 - The sheet's `Axial_Length_OD/OS` agree with the `lut` values checked
   (11055, 11061); `loadAOMaps` keeps using `lut`.
 
