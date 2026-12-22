@@ -227,13 +227,13 @@ lines_ = [sprintf('RMS %.4f log_{10}  (rank %s, 1 = best)', ...
     T.meanDensity_1deg(i), rk('meanDensity_1deg'))
     ""
     sprintf('a_1 %.0f, \\tau_1 %.3f°', p(1), p(2))
-    sprintf('a_2 %.0f, \\tau_2 %.2f°', p(3), p(4))
+    sprintf('a_2 %.0f, e_0 %.2f°, k %.2f', p(3), p(4), p(5))
     ""
     "Polar amplitudes  \alpha (at 1°)   \beta (per log_{10} e)"];
 comp = ["cos θ  (N−T)" "sin θ  (S−I)" "cos 2θ (H−V)" "cos 4θ (mer−obl)"];
 for k = 1:4
     lines_(end+1) = sprintf('%-18s %+.3f    %+.3f', comp(k), ...
-        p(4+k), p(8+k)); %#ok<AGROW>
+        p(5+k), p(9+k)); %#ok<AGROW>
 end
 text(ax, 0, 1, lines_, 'VerticalAlignment', 'top', 'FontSize', 11, ...
     'FontName', 'Courier New', ...

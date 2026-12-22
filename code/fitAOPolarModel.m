@@ -11,8 +11,7 @@ function fit = fitAOPolarModel(combined, xDeg, yDeg, options)
 %   aoDensityModel to the cells' median log10 density by nonlinear least
 %   squares (lsqnonlin), so each cell counts equally and residuals are
 %   proportional differences. The fit is repeated from several starting
-%   points and the best is kept. The two exponentials are ordered so
-%   that τ1 < τ2.
+%   points and the best is kept.
 %
 %   Modality offsets: if sourceMap is given, fovea-map and split data
 %   are divided by fixed scales (foveaScale, splitScale) before fitting,
@@ -40,11 +39,19 @@ function fit = fitAOPolarModel(combined, xDeg, yDeg, options)
 %                           the modality scales. Default [] (none).
 %   foveaScale            - Scalar. Fovea/confocal density ratio.
 %   splitScale            - Scalar. Split/confocal density ratio.
+%   e0Deg                 - Scalar. Fixed value of the power-law scale
+%                           e0 (deg); NaN to fit it. Default 0.5:
+%                           fitted freely, e0 and k trade off (e0 hit
+%                           its bound in 14 of 50 subjects), while with
+%                           e0 fixed at the median of the free fits k is
+%                           well determined at a median cost of 0.0002
+%                           log10 in RMS (decided by the user
+%                           2026-12-22).
 %   nStarts               - Scalar. Number of starting points.
-%   p0                    - 1x12 vector. First starting point.
+%   p0                    - 1x13 vector. First starting point.
 %
 % Outputs:
-%   fit                   - Struct with fields p (1x12, see
+%   fit                   - Struct with fields p (1x13, see
 %                           aoDensityModel), paramNames, rmsLog10
 %                           (RMS residual over cells), nCells, cells
 %                           (table from aoPolarCells with added
@@ -69,12 +76,13 @@ arguments
     options.sourceMap double = []
     options.foveaScale (1,1) double {mustBePositive} = 1.046
     options.splitScale (1,1) double {mustBePositive} = 0.945
-    options.nStarts (1,1) double {mustBePositive, mustBeInteger} = 5
-    options.p0 (1,12) double = ...
-        [10000 0.6 2200 6  0.02 0.01 0.07 0.04  0.04 0.03 -0.02 0.1]
+    options.e0Deg (1,1) double = 0.5
+    options.nStarts (1,1) double {mustBePositive, mustBeInteger} = 6
+    options.p0 (1,13) double = ...
+        [8000 0.4 5000 0.5 0.8  0.02 0.01 0.07 0.04  0.04 0.01 -0.03 0.09]
 end
 
-paramNames = ["a1" "tau1" "a2" "tau2" ...
+paramNames = ["a1" "tau1" "a2" "e0" "k" ...
     "alphaCos1" "alphaSin1" "alphaCos2" "alphaCos4" ...
     "betaCos1" "betaSin1" "betaCos2" "betaCos4"];
 
@@ -93,8 +101,12 @@ if ~isempty(options.sourceMap)
     cells.logDensity = y;
 end
 
-lb = [0     0.02 0     0.5  -0.5 -0.5 -0.5 -0.5  -0.5 -0.5 -0.5 -0.5];
-ub = [1e5   5    1e5   200   0.5  0.5  0.5  0.5   0.5  0.5  0.5  0.5];
+lb = [0   0.02 0   0.01 0.05  -0.5*ones(1, 8)];
+ub = [1e5 5    1e5 50   5      0.5*ones(1, 8)];
+if ~isnan(options.e0Deg)
+    lb(4) = options.e0Deg;
+    ub(4) = options.e0Deg;
+end
 resid = @(p) log10(max(aoDensityModel(e, t, p), realmin)) - y;
 opt = optimoptions('lsqnonlin', 'Display', 'off', ...
     'MaxFunctionEvaluations', 2e4, 'MaxIterations', 2e3);
@@ -104,20 +116,15 @@ best = Inf;
 for s = 1:options.nStarts
     p0 = options.p0;
     if s > 1
-        p0(1:4) = p0(1:4) .* exp(0.4 * randn(1, 4));
-        p0 = min(max(p0, lb), ub);
+        p0(1:5) = p0(1:5) .* exp(0.5 * randn(1, 5));
     end
+    p0 = min(max(p0, lb), ub);
     [p, rss, ~, flag] = lsqnonlin(resid, p0, lb, ub, opt);
     if rss < best
         best = rss;
         pBest = p;
         flagBest = flag;
     end
-end
-
-% Order the exponentials so that tau1 < tau2
-if pBest(2) > pBest(4)
-    pBest(1:4) = pBest([3 4 1 2]);
 end
 
 r = resid(pBest);

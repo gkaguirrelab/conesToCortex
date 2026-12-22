@@ -145,7 +145,7 @@ ax = nexttile(tl);
 hold(ax, 'on');
 cols = lines(4);
 for k = 1:4
-    amp = P(:, 4+k) + P(:, 8+k) .* log10(eFine);
+    amp = P(:, 5+k) + P(:, 9+k) .* log10(eFine);
     plot(ax, eFine, median(amp, 1), 'Color', cols(k,:), ...
         'LineWidth', 2, 'DisplayName', extractBefore(compNames(k), ':'));
     if k == 4

@@ -299,9 +299,10 @@ Code: `aoDensityModel` (model), `aoPolarCells` (polar binning),
 `summarizeModalityOverlap` (modality ratios → `modalityOverlap.csv`).
 
 **Model (decided by the user):**
-D(e,θ) = [a1·exp(−e/τ1) + a2·exp(−e/τ2)] · (1 + Σ Ak(e)·Fk(θ)), with
+D(e,θ) = [a1·exp(−e/τ1) + a2·(1 + e/e0)^(−k)] · (1 + Σ Ak(e)·Fk(θ)), with
 F = cos θ (N−T), sin θ (S−I), cos 2θ (H−V), cos 4θ (meridian−oblique),
-fixed phase, and Ak(e) = αk + βk·log10(e): 12 parameters. Fitted in
+fixed phase, and Ak(e) = αk + βk·log10(e): 13 parameters, 12 fitted
+(e0 fixed at 0.5°; see "Eccentricity tail" below). Fitted in
 log10 to the median of polar cells (30 log-ecc bins 0.2–7° × 24 angle
 bins of 15°, ≥5 grid points; ~380 cells per subject), each cell weighted
 equally, lsqnonlin with 5 starts.
@@ -354,16 +355,28 @@ at 14°, so density is independent of angle beyond 14°. The angular mean
 is kept. Fits and every derived value within 7° are identical to before.
 Figure `10_extrapolation` shows the model to 20°.
 
-**Open: eccentricity extrapolation beyond 7°.** The double exponential
-(τ2 ≈ 7°) falls much faster than Curcio et al. (1990) beyond ~10°: group
-model ~130 cones/deg² at 20° against ~460 for Curcio (nasal). Matters if
-aim 4 uses retinotopy beyond the AO data; needs a rule (e.g. a floor or
-a third term constrained by histology) before then.
+**Eccentricity tail (decided by the user 2026-12-22).** The double
+exponential's outer term has log-log slope −e/τ2 (τ2 ≈ 7°), so beyond the
+data it steepened without limit: ~130 cones/deg² at 20° against ~460 for
+Curcio et al. (1990, nasal). Inside the data it agreed with Curcio (3–7°
+slopes −0.6 to −1.0 vs −0.6 to −0.8). Compared on all subjects:
+- exp + power law a1·exp(−e/τ1) + a2·(1 + e/e0)^(−k): RMS 0.0272, best
+  fit at 4–7°, tail near Curcio (nasal 699/518/395 at 10/14/20° vs
+  718/558/476);
+- double exp + floor: RMS 0.0272, overshoots (~700 at 20°), floor 0 in
+  7 subjects;
+- double exponential: RMS 0.0279.
+Chosen: exp + power law. Fitted freely, e0 and k trade off (e0 at its
+bound in 14 subjects, k in 8), so e0 is fixed at 0.5° (median of the free
+fits; `e0Deg` in `fitAOPolarModel`). Cost: per-subject RMS +0.0002
+median. Then k is well determined: median 0.71 (IQR 0.67–0.81, range
+0.43–1.04), so each subject's peripheral slope is −k. Group density at
+20° ≈ 384 (IQR 300–474) vs Curcio 367–476 across meridians.
 
-**Results (50/50 fitted, all converged):** median RMS 0.028 log10 (range
-0.021–0.041). Medians: a1 10,040, τ1 0.62°, a2 2,088, τ2 7.1°; mean
-density at 1° 3,776 cones/deg². Polar amplitudes at 1°: cos 2θ +0.070
-(horizontal > vertical, shrinking outward), cos 4θ +0.038 (rising
+**Results (50/50 fitted, all converged; exp + power law, e0 = 0.5°):**
+median RMS 0.0274 log10. Medians: a1 6,767, τ1 0.55°, a2 5,589, k 0.71;
+mean density at 1° 3,772 cones/deg². Polar amplitudes at 1°: cos 2θ
++0.070 (horizontal > vertical, shrinking outward), cos 4θ +0.040 (rising
 outward), cos θ +0.023 (nasal > temporal, rising outward), sin θ +0.009.
 
 ## Figures (2026-12-22)

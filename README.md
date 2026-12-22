@@ -100,12 +100,13 @@ reasoning behind each choice.
 
 `fitAOPolarModelAll` fits `aoDensityModel` to every combined map:
 
-    D(e,θ) = [a1·exp(−e/τ1) + a2·exp(−e/τ2)] · (1 + Σ Ak(e)·Fk(θ))
+    D(e,θ) = [a1·exp(−e/τ1) + a2·(1 + e/e0)^(−k)] · (1 + Σ Ak(e)·Fk(θ))
 
-a double exponential in eccentricity times a polar-angle modulation with
+an exponential plus a power-law term in eccentricity (e0 fixed at 0.5°,
+so the peripheral log-log slope is −k) times a polar-angle modulation with
 four fixed-phase components (cos θ nasal−temporal, sin θ
 superior−inferior, cos 2θ horizontal−vertical, cos 4θ meridian−oblique),
-each with an amplitude linear in log eccentricity (12 parameters).
+each with an amplitude linear in log eccentricity (12 fitted parameters).
 Beyond about 2.5° the data cover only the principal meridians, so the
 meridian−oblique term is tapered off over 2.2–3.2° in a way that keeps
 the meridian values: between meridians the model then varies only with
