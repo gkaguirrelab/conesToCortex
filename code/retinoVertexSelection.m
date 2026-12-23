@@ -11,13 +11,15 @@ function sel = retinoVertexSelection(subj, visualArea, options)
 %   position, as neuropythy's mag_data does in Benson's cortical
 %   magnification tutorial. Visual-area membership always comes from the
 %   Bayesian-inferred label. The visual-field position comes from the
-%   empirical pRF fit (default) or from the inferred map.
+%   empirical pRF fit (default), from the inferred map, or from the
+%   cleaned empirical map (addCleanedRetinotopy).
 %
 %   With mapSource "empirical" a vertex is kept only if its pRF fit has
 %   variance explained >= r2Min (Benson's tutorial uses 0.1). Vertices
 %   that fail are dropped together with their surface area, as in the
 %   tutorial; the fraction of area dropped is returned so that it can be
-%   reported.
+%   reported. With "cleaned" every cleaned vertex is kept (cleaning fills
+%   in vertices with poor fits).
 %
 %   Polar angle conventions: angle is neuropythy's (0 = upper vertical
 %   meridian, +90 = right horizontal, ±180 = lower vertical meridian).
@@ -30,7 +32,8 @@ function sel = retinoVertexSelection(subj, visualArea, options)
 %                           (1 V1, 2 V2, 3 V3, 4 hV4, 11 V3b, 12 V3a, ...).
 %
 % Optional key/value pairs:
-%   mapSource             - "empirical" (default) or "inferred".
+%   mapSource             - "empirical" (default), "inferred" or
+%                           "cleaned".
 %   r2Min                 - Scalar. Minimum variance explained for
 %                           empirical pRFs. Default 0.1.
 %   eccMax                - Scalar. Drop vertices whose eccentricity
@@ -57,7 +60,7 @@ arguments
     subj (1,1) struct
     visualArea (1,:) double
     options.mapSource (1,1) string {mustBeMember(options.mapSource, ...
-        ["empirical", "inferred"])} = "empirical"
+        ["empirical", "inferred", "cleaned"])} = "empirical"
     options.r2Min (1,1) double = 0.1
     options.eccMax (1,1) double = Inf
 end
@@ -75,6 +78,10 @@ for k = 1:numel(subj.hemi)
         m = h.empirical;
         good = isfinite(m.eccen) & isfinite(m.angle) & m.r2 >= options.r2Min;
         % Area dropped: inferred-in-range vertices that fail the fit test
+        areaKept = areaKept + sum(h.vertexArea(inRangeInf & good));
+    elseif options.mapSource == "cleaned"
+        m = h.cleaned;
+        good = isfinite(m.eccen) & isfinite(m.angle);
         areaKept = areaKept + sum(h.vertexArea(inRangeInf & good));
     else
         m = h.inferred;

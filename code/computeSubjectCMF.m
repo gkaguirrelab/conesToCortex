@@ -9,9 +9,12 @@ function res = computeSubjectCMF(subject, options)
 %   Computes areal cortical magnification (mm² of midgray cortex per deg²
 %   of visual field) for one TOME subject following Benson's methods
 %   (cortical-magnification-tutorial; Benson et al. 2021 eLife, 2022
-%   J Neurosci), once with the empirical pRF maps and once with the
-%   Bayesian-inferred maps as the source of each vertex's visual-field
-%   position. Visual-area labels always come from the inferred maps.
+%   J Neurosci) with each of three sources of each vertex's
+%   visual-field position: the empirical pRF maps, the Bayesian-inferred
+%   maps, and the empirical maps cleaned with cleanRetinotopy (a port of
+%   neuropythy's clean_retinotopy, as in Benson's tutorial; cached by
+%   addCleanedRetinotopy). Visual-area labels always come from the
+%   inferred maps.
 %
 %   For each visual area (default V1, V2, V3, hV4), both hemispheres
 %   pooled:
@@ -58,13 +61,15 @@ function res = computeSubjectCMF(subject, options)
 %   sectorEccEdges        - Default [1 2 4 8].
 %   sectorAngleEdges      - Default 0:15:180.
 %   wedgeWidths           - Default [15 25].
+%   sources               - Map sources. Default ["empirical" "inferred"
+%                           "cleaned"].
 %   save                  - Logical. Save <subject>.mat in
 %                           cmfResultsDir("subjects"). Default false.
 %
 % Outputs:
 %   res                   - Struct: subject, options, areaNames, and
-%                           res.(source) for source "empirical" and
-%                           "inferred", each with ring, fit, sectors,
+%                           res.(source) for each source, each with
+%                           ring, fit, sectors,
 %                           fractionDropped (per area), wedges (V1);
 %                           and surfaceArea7, surfaceArea8 (1 x nAreas,
 %                           both hemispheres, mm²).
@@ -87,6 +92,8 @@ arguments
     options.sectorEccEdges (1,:) double = [1 2 4 8]
     options.sectorAngleEdges (1,:) double = 0:15:180
     options.wedgeWidths (1,:) double = [15 25]
+    options.sources (1,:) string {mustBeMember(options.sources, ...
+        ["empirical", "inferred", "cleaned"])} = ["empirical", "inferred", "cleaned"]
     options.save (1,1) logical = false
 end
 
@@ -95,6 +102,9 @@ areaLabels = struct('n', {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}, ...
 names = {areaLabels(options.visualAreas).name};
 
 subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
+if any(options.sources == "cleaned")
+    subj = addCleanedRetinotopy(subj);
+end
 res.subject = subject;
 res.options = options;
 res.areaNames = names;
@@ -113,7 +123,7 @@ res.surfaceArea7 = sum(sa7, 1);
 res.surfaceArea8 = sum(sa8, 1);
 res.surfaceArea7ByHemi = sa7;
 
-for source = ["empirical", "inferred"]
+for source = options.sources
     r = struct();
     r.ring.ecc = options.ringEcc;
     r.ring.cmf = nan(nA, numel(options.ringEcc));

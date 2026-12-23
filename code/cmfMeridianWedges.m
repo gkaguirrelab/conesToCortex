@@ -54,9 +54,10 @@ function out = cmfMeridianWedges(subj, options)
 %                           the tutorial.
 %   eccEdges              - Vector of stripe edges (deg). Default
 %                           logspace(0, log10(8), 11).
-%   mapSource             - "empirical" (default) or "inferred": the map
-%                           whose eccentricity assigns vertices to stripes
-%                           and whose polar angle sets the wedge width.
+%   mapSource             - "empirical" (default), "inferred" or "cleaned"
+%                           (needs addCleanedRetinotopy): the map whose
+%                           eccentricity assigns vertices to stripes and
+%                           whose polar angle sets the wedge width.
 %   r2Min                 - Scalar. Minimum variance explained for
 %                           empirical pRFs. Default 0.1.
 %   minEdges              - Scalar. Fewest straddling edges for a stripe's
@@ -88,7 +89,7 @@ arguments
     options.wedgeWidth (1,1) double {mustBePositive, mustBeLessThanOrEqual(options.wedgeWidth, 45)} = 15
     options.eccEdges (1,:) double = logspace(0, log10(8), 11)
     options.mapSource (1,1) string {mustBeMember(options.mapSource, ...
-        ["empirical", "inferred"])} = "empirical"
+        ["empirical", "inferred", "cleaned"])} = "empirical"
     options.r2Min (1,1) double = 0.1
     options.minEdges (1,1) double {mustBePositive} = 3
     options.visualArea (1,1) double {mustBeMember(options.visualArea, 1)} = 1
@@ -117,6 +118,9 @@ for k = 1:numel(subj.hemi)
     if options.mapSource == "empirical"
         r = h.empirical;
         valid = isfinite(r.eccen) & isfinite(r.angle) & r.r2 >= options.r2Min;
+    elseif options.mapSource == "cleaned"
+        r = h.cleaned;
+        valid = isfinite(r.eccen) & isfinite(r.angle);
     else
         r = inf;
         valid = true(size(va));
@@ -174,8 +178,11 @@ for k = 1:numel(subj.hemi)
         good = isfinite(d);
         if nnz(good) >= 2 && nFilled > 0
             c = sqrt(eccEdges(1:end-1) .* eccEdges(2:end));
-            d(~good) = interp1(c(good), d(good), c(~good), 'linear', 'extrap');
-            d = max(d, 0);
+            cg = c(good);
+            dg = d(good);
+            d(~good) = interp1(cg, dg, c(~good), 'linear');
+            d(~good & c < cg(1)) = dg(1);
+            d(~good & c > cg(end)) = dg(end);
         elseif nnz(good) == 1
             d(~good) = d(good);
         end

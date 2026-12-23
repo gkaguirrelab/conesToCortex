@@ -12,11 +12,12 @@ function folder = cmfResultsDir(part)
 %     results/cmf/subjects/   per-subject CMF results (<subject>.mat)
 %     results/cmf/group/      cmfGroup.mat, cmfSummary.csv and the
 %                             comparison figures (cmf_*.png)
+%     results/cmf/cleaned/    cleaned pRF maps (addCleanedRetinotopy)
 %
 %   The folder is not created here; functions that write create it.
 %
 % Inputs:
-%   part                  - String. "subjects" or "group".
+%   part                  - String. "subjects", "group" or "cleaned".
 %
 % Outputs:
 %   folder                - Char. Absolute path of the folder.
@@ -27,7 +28,7 @@ function folder = cmfResultsDir(part)
 %}
 
 arguments
-    part (1,1) string {mustBeMember(part, ["subjects", "group"])}
+    part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned"])}
 end
 
 root = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'results');

@@ -53,7 +53,8 @@ on the confocal scale with fixed ratios ×1.046 / ×0.945. Median RMS
 0.0274 log10.
 
 Aim 3 (cortical magnification) runs for all 42 subjects with retinotopic
-maps (see "Aim 3" below): `runCMFAllSubjects()` (14 s) →
+maps (see "Aim 3" below), with empirical, inferred and cleaned maps:
+`runCMFAllSubjects()` (~40 s; ~6 min more the first time, to clean) →
 `results/cmf/subjects/`, `results/cmf/group/cmfGroup.mat`,
 `cmfSummary.csv`; `plotCMFGroup(group)` → `results/cmf/group/cmf_*.png`.
 Aim 4 not started. README describes the pipeline for people.
@@ -493,26 +494,59 @@ Group results (n = 42, last run 2026-12-22):
 - Polar angle. Sector CMF (empirical) peaks at the HM and dips at both
   VMs in V1, but this mostly reflects measured angles being pulled away
   from the meridians (noise), which is what the wedge method avoids.
-  Distance-based V1 wedges (empirical): HVA median +30% (±15°) / +27%
-  (±25°; positive in 93% of subjects); VMA ≈ 0 (median +4 / −4, IQR
-  ±40–55). Published: HVA ~65–80%, VMA ~30–80%. Inferred maps give HVA
+  Distance-based V1 wedges (empirical): HVA median +28% (±15°) / +25%
+  (±25°; positive in 40/42 subjects); VMA ≈ 0 (median +3 / −10, IQR
+  ±40–50). Published: HVA ~65–80%, VMA ~30–80%. Inferred maps give HVA
   and VMA ≈ 0, as expected if the template is symmetric about the
-  meridians. With ±15° wedges, about a third of stripes have too few
-  straddling edges and take their wedge width by interpolation.
+  meridians. With ±15° wedges, about half the stripes near the vertical
+  meridians have too few straddling edges and take their wedge width
+  from other stripes. (Numbers from the rerun after the wedge-fill fix
+  below; the first run gave +30 / +27.)
+- **Cleaned maps (`cleanRetinotopy`, 2026-12-22).** MATLAB port of
+  neuropythy `clean_retinotopy` (neuropythy commit 0c709ce), called as
+  in the tutorial. Checked on TOME_3001 lh (7727 vertices, V1–V3 ≤ 12°)
+  against neuropythy itself (installed in a scratch venv): every term,
+  the total potential and its gradient agree to machine precision. Two
+  neuropythy details found while matching, both replicated: its
+  `visual_area_field_signs` table has integer keys (1 V1 −1, 2 V2 +1,
+  3 V3 −1, 4 hV4 +1, …), so the tutorial's integer labels do get
+  per-area field signs; and `Tesselation._order_neighborhood` gives some
+  boundary vertices an empty neighbourhood (138 of 273 in the test),
+  which changes the rt term. Field signs after cleaning are right in
+  both hemispheres (V1 ~95% negative faces, V2 ~93% positive). Cleaning
+  42 subjects (V1–hV4, inferred eccentricity ≤ 12°) takes ~6 min;
+  cached in `results/cmf/cleaned/`.
+  Results with cleaned maps: CMF vs eccentricity close to empirical
+  (V1 A 21.9, e2 1.75; V2 13.1/0.28; V3 13.7/0.39; hV4 11.0/0.36),
+  slightly higher near 1° (no vertices dropped for low R²). Wedge
+  asymmetries become strongly negative (HVA −38%, VMA −84% at ±15°).
+  This is an artefact: only ~2% of V1 vertices have |angle| < 15° in
+  either the empirical or the cleaned map, so the wedge-edge isoline
+  barely exists, and the few crossings can lie far from the border (one
+  cleaned TOME_3001 lh stripe: 29.7 mm against 1–2 mm); the mean
+  distance follows them. Cleaning does not pull V1 angles toward the
+  vertical meridians. The wedge asymmetries (all sources) are not
+  trustworthy in these data as implemented.
+- Wedge fill fix (2026-12-22): stripes without enough straddling edges
+  were filled by linear extrapolation (the comment said nearest value),
+  which could run away; now linear interpolation inside the measured
+  stripes and the nearest measured value outside.
 - Possible reasons the asymmetries are weak: (1) wedges are measured
   from template-derived V1/V2 borders, not hand-drawn ones (Benson 2021
-  drew them by hand); (2) the empirical maps are not cleaned (the
-  tutorial runs neuropythy's `clean_retinotopy` before the triangle,
-  ellipse and wedge methods); (3) data quality near the vertical
-  meridians. Not yet investigated.
+  drew them by hand); (2) V1 pRF angles rarely come within 15–20° of
+  the vertical meridians (5th percentile of |angle| ~20°), and cleaning
+  does not change that; (3) the mean-distance wedge width is sensitive
+  to stray isoline crossings.
 - Not implemented from the tutorial: the triangle and ellipse methods
-  (both need the cleaned maps; the tutorial calls them noisy).
+  (they use the cleaned maps, which now exist; the tutorial calls them
+  noisy).
 
 ## Open questions for the user
 
-- Aim 3: are the weak polar-angle asymmetries worth pursuing (cleaning
-  the maps with neuropythy's `clean_retinotopy` in Python, or
-  hand-drawn V1/V2 borders), or is the eccentricity CMF enough for aim 4?
+- Aim 3: cleaning is done (MATLAB port) and does not rescue the wedge
+  asymmetries. Options: a sturdier wedge width (median distance, or a
+  wedge defined by distance alone), hand-drawn V1/V2 borders, or settle
+  on eccentricity CMF for aim 4.
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).

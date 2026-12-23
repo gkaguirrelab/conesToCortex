@@ -80,6 +80,7 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   polarModel/group/     model fits for all subjects and group figures
   cmf/subjects/         cortical magnification per subject
   cmf/group/            group CMF tables and comparison figures
+  cmf/cleaned/          cleaned pRF maps per subject (cache)
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -155,8 +156,20 @@ with retinotopic maps (`loadRetinoSubject`):
   gear, benson17 prior): V1, V2, V3, hV4.
 - **Visual-field position of each vertex:** the empirical pRF fit
   (variance explained ≥ 0.1; vertices that fail are dropped with their
-  area, as in the tutorial, a median 6% of V1), or the inferred map.
-  Both are computed.
+  area, as in the tutorial, a median 6% of V1), the inferred map, or the
+  empirical map **cleaned** with `cleanRetinotopy`. All three are
+  computed.
+- **Cleaning** (`cleanRetinotopy`, cached by `addCleanedRetinotopy` in
+  `results/cmf/cleaned/`): a MATLAB port of neuropythy's
+  `clean_retinotopy`, called as in the tutorial. Each vertex's
+  visual-field position is moved to minimise a potential that keeps it
+  near its measurement (weighted by R²) while smoothing the map within
+  each of V1, V2, V3 and hV4 (areal magnification, the area's field sign,
+  radial/tangential spread, and visual-field edge lengths across all
+  areas), in neuropythy's 9-round L-BFGS schedule. Vertices within 12°
+  (inferred eccentricity) are cleaned. The potential and its gradient
+  match neuropythy's to machine precision on a test hemisphere; the
+  optimiser is MATLAB's L-BFGS (`fminunc`) rather than scipy's.
 
 Methods (`computeSubjectCMF`):
 
@@ -174,7 +187,8 @@ Methods (`computeSubjectCMF`):
   horizontal–vertical (HVA) and vertical-meridian (VMA) asymmetries.
 - **Surface area** of each area within 7°.
 
-`runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`,
+`runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`
+(cleaning all 42 subjects takes about 6 min the first time),
 `results/cmf/group/cmfGroup.mat` and `cmfSummary.csv`. `plotCMFGroup`
 compares the group with published values (`publishedCMF`: Horton & Hoyt
 1991, Dougherty 2003, Duncan & Boynton 2003, Qiu 2006, Harvey & Dumoulin

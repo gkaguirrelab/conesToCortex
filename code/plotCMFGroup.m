@@ -14,7 +14,8 @@ function plotCMFGroup(group, options)
 %       visual area: each subject (thin), group median with the
 %       interquartile range, and published functions (publishedCMF).
 %   cmf_sources.png
-%       Group median CMF with the empirical and with the inferred maps.
+%       Group median CMF with each map source (empirical, inferred,
+%       cleaned).
 %   cmf_surfaceArea.png
 %       Surface area within 7 deg per visual area (both hemispheres)
 %       against Benson et al. 2022 and Himmelberg et al. 2023.
@@ -34,9 +35,9 @@ function plotCMFGroup(group, options)
 %                           results/cmf/group/cmfGroup.mat).
 %
 % Optional key/value pairs:
-%   mapSource             - "empirical" (default) or "inferred" for the
-%                           per-source figures. Both are always drawn in
-%                           cmf_sources, cmf_asymmetry.
+%   mapSource             - Unused; kept for old calls. Per-source
+%                           figures are drawn for every source in the
+%                           results.
 %   eccRange              - [min max] deg for the plotted CMF. [1 8].
 %
 % Outputs:
@@ -51,7 +52,7 @@ function plotCMFGroup(group, options)
 arguments
     group (1,1) struct
     options.mapSource (1,1) string {mustBeMember(options.mapSource, ...
-        ["empirical", "inferred"])} = "empirical"
+        ["empirical", "inferred", "cleaned"])} = "empirical"
     options.eccRange (1,2) double = [1 8]
 end
 
@@ -65,8 +66,15 @@ nA = numel(names);
 ecc = R{1}.empirical.ring.ecc;
 inRange = ecc >= options.eccRange(1) & ecc <= options.eccRange(2);
 pubColors = lines(6);
+if isfield(R{1}.options, 'sources')
+    srcs = R{1}.options.sources;
+else
+    srcs = ["empirical", "inferred"];
+end
+srcCol = struct('empirical', [0.1 0.2 0.7], 'inferred', [0.8 0.3 0.1], ...
+    'cleaned', [0.1 0.6 0.2]);
 
-for source = unique([options.mapSource, "empirical", "inferred"], 'stable')
+for source = srcs
     % ---------- CMF vs eccentricity ----------
     fig = figure('Visible', 'off', 'Position', [0 0 1400 900]);
     tl = tiledlayout(fig, 2, ceil(nA/2), 'TileSpacing', 'compact');
@@ -145,14 +153,13 @@ for source = unique([options.mapSource, "empirical", "inferred"], 'stable')
     savePng(fig, fullfile(folder, "cmf_polarAngle_" + source + ".png"));
 end
 
-% ---------- empirical vs inferred ----------
+% ---------- map sources compared ----------
 fig = figure('Visible', 'off', 'Position', [0 0 1400 450]);
 tl = tiledlayout(fig, 1, nA, 'TileSpacing', 'compact');
-srcCol = struct('empirical', [0.1 0.2 0.7], 'inferred', [0.8 0.3 0.1]);
 for a = 1:nA
     ax = nexttile(tl);
     hold(ax, 'on');
-    for source = ["empirical", "inferred"]
+    for source = srcs
         Y = cell2mat(cellfun(@(r) r.(source).ring.cmf(a,:), R, 'UniformOutput', false));
         q = prctile(Y, [25 50 75], 1);
         fill(ax, [ecc(inRange) fliplr(ecc(inRange))], ...
@@ -173,7 +180,7 @@ for a = 1:nA
     legend(ax, 'Location', 'southwest', 'FontSize', 8);
     grid(ax, 'on');
 end
-title(tl, 'Group median and IQR: empirical vs Bayesian-inferred maps');
+title(tl, 'Group median and IQR by map source (empirical, Bayesian-inferred, cleaned)');
 savePng(fig, fullfile(folder, "cmf_sources.png"));
 
 % ---------- surface area ----------
@@ -186,15 +193,15 @@ boxchart(ax, xg(:), SA(:), 'BoxFaceColor', [0.6 0.6 0.6], ...
     'DisplayName', sprintf('this study (n=%d)', n));
 swarmchart(ax, repmat(1:nA, n, 1), SA, 12, 'k', 'filled', ...
     'XJitterWidth', 0.3, 'HandleVisibility', 'off');
-srcs = unique(pub.surfaceArea.source, 'stable');
+pubSrc = unique(pub.surfaceArea.source, 'stable');
 mk = {'s', 'd'};
-for s = 1:numel(srcs)
-    P = pub.surfaceArea(pub.surfaceArea.source == srcs(s), :);
+for s = 1:numel(pubSrc)
+    P = pub.surfaceArea(pub.surfaceArea.source == pubSrc(s), :);
     x = find(ismember(names, P.area)) + 0.3;
     errorbar(ax, x, P.mean_mm2(ismember(P.area, names)), ...
         P.sd_mm2(ismember(P.area, names)), mk{s}, 'MarkerSize', 9, ...
         'LineWidth', 1.5, 'Color', pubColors(s+1,:), ...
-        'MarkerFaceColor', pubColors(s+1,:), 'DisplayName', srcs(s));
+        'MarkerFaceColor', pubColors(s+1,:), 'DisplayName', pubSrc(s));
 end
 xticks(ax, 1:nA);
 xticklabels(ax, names);
@@ -207,14 +214,14 @@ savePng(fig, fullfile(folder, "cmf_surfaceArea.png"));
 
 % ---------- asymmetry ----------
 widths = R{1}.options.wedgeWidths;
-fig = figure('Visible', 'off', 'Position', [0 0 1200 500]);
+fig = figure('Visible', 'off', 'Position', [0 0 1500 520]);
 tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
 for idx = ["HVA", "VMA"]
     ax = nexttile(tl);
     hold(ax, 'on');
     x = 0;
     labels = {};
-    for source = ["empirical", "inferred"]
+    for source = srcs
         for iw = 1:numel(widths)
             x = x + 1;
             v = cellfun(@(r) r.(source).wedges(iw).(idx), R);
@@ -251,11 +258,12 @@ tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
 for par = ["A", "e2"]
     ax = nexttile(tl);
     hold(ax, 'on');
-    for source = ["empirical", "inferred"]
-        off = (source == "inferred") * 0.25 - 0.125;
+    for is = 1:numel(srcs)
+        source = srcs(is);
+        off = 0.5 * ((is - 0.5) / numel(srcs) - 0.5);
         V = cell2mat(cellfun(@(r) r.(source).fit.(par)', R, 'UniformOutput', false));
         swarmchart(ax, repmat((1:nA) + off, n, 1), V, 12, srcCol.(source), ...
-            'filled', 'XJitterWidth', 0.18, 'DisplayName', source);
+            'filled', 'XJitterWidth', 0.5 / numel(srcs), 'DisplayName', source);
     end
     ref = struct('A', [17.3 29.2 22.8 19.4], 'e2', [0.75 3.67 2.54 2.69]);
     plot(ax, 1, ref.(par)(1), 'kp', 'MarkerSize', 12, 'MarkerFaceColor', 'y', ...

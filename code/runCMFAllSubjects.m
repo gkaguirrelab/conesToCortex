@@ -11,8 +11,9 @@ function group = runCMFAllSubjects(options)
 %   into one struct, saved as results/cmf/group/cmfGroup.mat, and a
 %   table with one row per subject, results/cmf/group/cmfSummary.csv,
 %   holding for each visual area the surface area within 7 deg and the
-%   Horton & Hoyt-form fit (A, e2) for the empirical and inferred maps,
-%   and the V1 wedge asymmetries (HVA, VMA).
+%   Horton & Hoyt-form fit (A, e2) for each map source (columns tagged
+%   emp, inf and cln for the empirical, inferred and cleaned maps), and
+%   the V1 wedge asymmetries (HVA, VMA).
 %
 % Inputs:
 %   none
@@ -47,18 +48,20 @@ end
 
 % One row per subject
 names = results{1}.areaNames;
+sources = results{1}.options.sources;
+tags = struct('empirical', "emp", 'inferred', "inf", 'cleaned', "cln");
 T = table(subjects, 'VariableNames', {'subject'});
 for a = 1:numel(names)
     T.(names{a} + "_area7") = cellfun(@(r) r.surfaceArea7(a), results);
-    for src = ["empirical", "inferred"]
-        tag = extractBefore(src, 4);
+    for src = sources
+        tag = tags.(src);
         T.(names{a} + "_A_" + tag) = cellfun(@(r) r.(src).fit.A(a), results);
         T.(names{a} + "_e2_" + tag) = cellfun(@(r) r.(src).fit.e2(a), results);
     end
 end
 widths = results{1}.options.wedgeWidths;
-for src = ["empirical", "inferred"]
-    tag = extractBefore(src, 4);
+for src = sources
+    tag = tags.(src);
     for iw = 1:numel(widths)
         T.("V1_HVA" + widths(iw) + "_" + tag) = ...
             cellfun(@(r) r.(src).wedges(iw).HVA, results);
