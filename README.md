@@ -58,6 +58,12 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   `*_inferred_surface.zip`, `*_inferred_volume.zip` and lh/rh PNGs of
   angle, eccentricity, sigma, visual area and CMF.
   `flywheel_bayesprf_manifest.json` records the session and analysis IDs.
+  Each subject folder also holds the gear's two inputs, downloaded
+  separately: `surf/` ({lh,rh}.{white,pial,inflated,sphere.reg,curv,
+  sulc} from the subject's hcp-struct analysis) and `empiricalPRF/`
+  (`{L,R}_<subject>_{angle,eccen,sigma,R2,...}_map.mgz`, the forwardmodel
+  pRF fits on the native surface). `flywheel_inputs_manifest.json`
+  records where they came from.
   The fMRI subject IDs (TOME_30xx) differ from the AO IDs (110xx);
   `TOME_c2cx/TOME-AOSO_SubjectInfo.xlsx` maps one to the other and
   `TOME_Sessions.xlsx` is the MRI session log. 39 subjects have both AO
@@ -72,6 +78,8 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   aoMaps/group/         batch summary, data checks, group data summary
   polarModel/subjects/  model figure per subject
   polarModel/group/     model fits for all subjects and group figures
+  cmf/subjects/         cortical magnification per subject
+  cmf/group/            group CMF tables and comparison figures
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -132,6 +140,50 @@ fit is in log10 to median density in polar cells (`aoPolarCells`).
 Fovea-map and split data are first put on the confocal scale with fixed
 ratios measured where the maps overlap (`summarizeModalityOverlap`:
 ×1.046 and ×0.945). Results go to `results/polarModel/group/polarModelFits.*`.
+
+## Aim 3: cortical magnification
+
+Follows Noah Benson's cortical magnification methods
+([tutorial](https://github.com/noahbenson/cortical-magnification-tutorial);
+Benson et al. 2021 eLife, 2022 J Neurosci). For each of the 42 subjects
+with retinotopic maps (`loadRetinoSubject`):
+
+- **Cortex:** native FreeSurfer white and pial surfaces averaged into a
+  midgray surface; each vertex is given a third of the area of every
+  triangle it belongs to (`surfaceVertexArea`).
+- **Visual areas:** labels from the Bayesian-inferred maps (bayesprf
+  gear, benson17 prior): V1, V2, V3, hV4.
+- **Visual-field position of each vertex:** the empirical pRF fit
+  (variance explained ≥ 0.1; vertices that fail are dropped with their
+  area, as in the tutorial, a median 6% of V1), or the inferred map.
+  Both are computed.
+
+Methods (`computeSubjectCMF`):
+
+- **Moving ring** (`cmfMovingRing`): at each eccentricity, the 10% of an
+  area's vertices nearest in eccentricity; their summed area divided by
+  the visual-field area of the ring they span. Both hemispheres are
+  pooled. A fit of areal CMF = (A/(e + e2))², the Horton & Hoyt form,
+  over 1–7° gives two numbers per area and subject.
+- **Sectors** (`cmfSectors`): CMF in eccentricity × 15° polar-angle
+  sectors.
+- **Meridian wedges** (`cmfMeridianWedges`): V1 wedges of ±15° and ±25°
+  about the upper and lower vertical and the horizontal meridians, using
+  cortical distance from the V1/V2 border or the horizontal-meridian line
+  (tutorial section "Distance-based wedge ROIs"). These give the
+  horizontal–vertical (HVA) and vertical-meridian (VMA) asymmetries.
+- **Surface area** of each area within 7°.
+
+`runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`,
+`results/cmf/group/cmfGroup.mat` and `cmfSummary.csv`. `plotCMFGroup`
+compares the group with published values (`publishedCMF`: Horton & Hoyt
+1991, Dougherty 2003, Duncan & Boynton 2003, Qiu 2006, Harvey & Dumoulin
+2011, Benson 2021/2022, Himmelberg 2021/2023) in
+`results/cmf/group/cmf_*.png`.
+
+Polar angle: the maps use neuropythy's convention (0° = upper vertical
+meridian, +90° = right horizontal, ±180° = lower vertical). Analyses fold
+the two hemifields: 0 = UVM, 90 = HM, 180 = LVM.
 
 ## Figures
 

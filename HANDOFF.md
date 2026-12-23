@@ -52,7 +52,11 @@ oblique taper 2.2–3.2°, periphery taper 7–14°, central taper 0–0.2°
 on the confocal scale with fixed ratios ×1.046 / ×0.945. Median RMS
 0.0274 log10.
 
-Aims 3–4 not started. README describes the pipeline for people.
+Aim 3 (cortical magnification) runs for all 42 subjects with retinotopic
+maps (see "Aim 3" below): `runCMFAllSubjects()` (14 s) →
+`results/cmf/subjects/`, `results/cmf/group/cmfGroup.mat`,
+`cmfSummary.csv`; `plotCMFGroup(group)` → `results/cmf/group/cmf_*.png`.
+Aim 4 not started. README describes the pipeline for people.
 
 ## Pipeline (`processAOSubject`)
 
@@ -448,7 +452,57 @@ Observations from the figures:
   10) follows Curcio to 20°.
 - Cones within 0.3–6°: about 145–220 thousand across subjects.
 
+## Aim 3: cortical magnification (2026-12-22)
+
+The user does not trust the bayesprf gear's own CMF output
+(`*_cmfResults.mat`, whole-area surface areas only); it is not used.
+Method follows Benson's tutorial (README "Aim 3"). Data per subject:
+midgray from native white + pial (hcp-struct analysis), inferred maps
+(labels; benson17 prior, gear given vertices ≤ 8° only:
+`max-input-eccen` 8), empirical forwardmodel pRF maps (R² ≥ 0.1).
+Empirical V1 eccentricities thin out at 11–12°, so the stimulus reached
+about 12° (not confirmed with the user).
+
+Group results (n = 42, last run 2026-12-22):
+- Moving-ring CMF, empirical maps, V1 median follows Horton & Hoyt from
+  2–5°, lies between Dougherty 2003 and Duncan & Boynton 2003, matches
+  Harvey & Dumoulin at 4°; lower than H&H at 1° (usual for fMRI). Fit
+  (A/(e+e2))² over 1–7°: V1 A 19.4 mm [IQR 17.9–21.4], e2 1.6° [1.1–2.1]
+  (H&H 17.3/0.75; Schira 2007 19.2/0.77). V2 A 11.9, e2 0.33; V3 A
+  13.6, e2 0.50; hV4 A 13.3, e2 0.94. e2 hits 0 for 5 V2 and 3 V3
+  subjects. All areas turn up above ~6.5° (ring reaches vertices piled
+  near the stimulus edge): fit range 1–7°.
+- Inferred maps agree with empirical for V1–V3; hV4 inferred CMF falls
+  steeply beyond 2° (template-driven; e2 = 0 for 39/42).
+- Surface area within 7° (inferred labels, both hemis): V1 2409 ± 382,
+  V2 2269 ± 299, V3 2313 ± 388, hV4 ~1470 mm². V1/V2 within the
+  published range (Benson 2022 2580/2470; Himmelberg 2023 2129/2067);
+  V3 larger than published (2100/1680), likely because the template V3
+  label extends further than hand-drawn boundaries.
+- Polar angle. Sector CMF (empirical) peaks at the HM and dips at both
+  VMs in V1, but this mostly reflects measured angles being pulled away
+  from the meridians (noise), which is what the wedge method avoids.
+  Distance-based V1 wedges (empirical): HVA median +30% (±15°) / +27%
+  (±25°; positive in 93% of subjects); VMA ≈ 0 (median +4 / −4, IQR
+  ±40–55). Published: HVA ~65–80%, VMA ~30–80%. Inferred maps give HVA
+  and VMA ≈ 0, as expected if the template is symmetric about the
+  meridians. With ±15° wedges, about a third of stripes have too few
+  straddling edges and take their wedge width by interpolation.
+- Possible reasons the asymmetries are weak: (1) wedges are measured
+  from template-derived V1/V2 borders, not hand-drawn ones (Benson 2021
+  drew them by hand); (2) the empirical maps are not cleaned (the
+  tutorial runs neuropythy's `clean_retinotopy` before the triangle,
+  ellipse and wedge methods); (3) data quality near the vertical
+  meridians. Not yet investigated.
+- Not implemented from the tutorial: the triangle and ellipse methods
+  (both need the cleaned maps; the tutorial calls them noisy).
+
 ## Open questions for the user
+
+- Aim 3: are the weak polar-angle asymmetries worth pursuing (cleaning
+  the maps with neuropythy's `clean_retinotopy` in Python, or
+  hand-drawn V1/V2 borders), or is the eccentricity CMF enough for aim 4?
+- Aim 3: confirm the retinotopy stimulus radius (data suggest ~12°).
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).

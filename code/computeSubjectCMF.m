@@ -1,0 +1,183 @@
+function res = computeSubjectCMF(subject, options)
+% Cortical magnification for one subject, several visual areas and methods
+%
+% Syntax:
+%   res = computeSubjectCMF(subject)
+%   res = computeSubjectCMF(subject, dataRoot=root, save=true)
+%
+% Description:
+%   Computes areal cortical magnification (mm² of midgray cortex per deg²
+%   of visual field) for one TOME subject following Benson's methods
+%   (cortical-magnification-tutorial; Benson et al. 2021 eLife, 2022
+%   J Neurosci), once with the empirical pRF maps and once with the
+%   Bayesian-inferred maps as the source of each vertex's visual-field
+%   position. Visual-area labels always come from the inferred maps.
+%
+%   For each visual area (default V1, V2, V3, hV4), both hemispheres
+%   pooled:
+%     ring      moving-ring CMF (cmfMovingRing) at log-spaced
+%               eccentricities, pooled and per hemisphere;
+%     fit       areal CMF = (A/(e + e2))^2 (Horton & Hoyt form) fitted to
+%               the ring CMF between fitRange(1) and fitRange(2) deg,
+%               least squares on log CMF;
+%     sectors   CMF in eccentricity x polar-angle sectors (cmfSectors);
+%     surfaceArea  mm² of the area within 7 and 8 deg by the inferred
+%               eccentricity (complete coverage), for comparison with
+%               Benson et al. 2022 and Himmelberg et al. 2023 (0-7 deg).
+%   For V1 also:
+%     wedges    distance-based meridian wedges (cmfMeridianWedges) at the
+%               widths in wedgeWidths, with HVA and VMA:
+%                 HVA = 100*(HM - (UVM+LVM)) / mean(HM, UVM+LVM)
+%                 VMA = 100*(LVM - UVM) / mean(LVM, UVM)
+%               (HM wedges, ±w about the left and right horizontal
+%               meridians, cover the same field area as UVM + LVM.)
+%
+%   Polar angle (sectors): degrees from the upper vertical meridian,
+%   folded over hemifields: 0 = UVM, 90 = HM, 180 = LVM.
+%
+% Inputs:
+%   subject               - String. TOME subject ID, e.g. "TOME_3001".
+%
+% Optional key/value pairs:
+%   dataRoot              - TOME_c2cx folder. Default c2cxDataRoot().
+%   visualAreas           - Vector of labels. Default [1 2 3 4].
+%   r2Min                 - Minimum empirical variance explained. 0.1.
+%   eccMaxSelect          - Vertices beyond this eccentricity (deg) are
+%                           not used by the ring method. Default 10
+%                           (stimulus reached ~12 deg).
+%   fractionNear          - Ring method fraction. Default 0.1.
+%   ringEcc               - Query eccentricities. Default 25 log-spaced
+%                           values, 0.5-10 deg.
+%   fitRange              - [min max] eccentricity of the fit. [1 7]:
+%                           the 0-7 deg range of Benson et al. 2022 and
+%                           Himmelberg et al. 2023; above ~6.5 deg the
+%                           ring CMF turns up as the ring reaches the
+%                           vertices piled near the 10 deg selection
+%                           limit and the stimulus edge.
+%   sectorEccEdges        - Default [1 2 4 8].
+%   sectorAngleEdges      - Default 0:15:180.
+%   wedgeWidths           - Default [15 25].
+%   save                  - Logical. Save <subject>.mat in
+%                           cmfResultsDir("subjects"). Default false.
+%
+% Outputs:
+%   res                   - Struct: subject, options, areaNames, and
+%                           res.(source) for source "empirical" and
+%                           "inferred", each with ring, fit, sectors,
+%                           fractionDropped (per area), wedges (V1);
+%                           and surfaceArea7, surfaceArea8 (1 x nAreas,
+%                           both hemispheres, mm²).
+%
+% Examples:
+%{
+    res = computeSubjectCMF("TOME_3001");
+    disp(res.empirical.fit)
+%}
+
+arguments
+    subject (1,1) string
+    options.dataRoot {mustBeTextScalar} = c2cxDataRoot()
+    options.visualAreas (1,:) double = [1 2 3 4]
+    options.r2Min (1,1) double = 0.1
+    options.eccMaxSelect (1,1) double = 10
+    options.fractionNear (1,1) double = 0.1
+    options.ringEcc (1,:) double = logspace(log10(0.5), 1, 25)
+    options.fitRange (1,2) double = [1 7]
+    options.sectorEccEdges (1,:) double = [1 2 4 8]
+    options.sectorAngleEdges (1,:) double = 0:15:180
+    options.wedgeWidths (1,:) double = [15 25]
+    options.save (1,1) logical = false
+end
+
+areaLabels = struct('n', {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}, ...
+    'name', {'V1','V2','V3','hV4','VO1','VO2','LO1','LO2','TO1','TO2','V3b','V3a'});
+names = {areaLabels(options.visualAreas).name};
+
+subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
+res.subject = subject;
+res.options = options;
+res.areaNames = names;
+nA = numel(options.visualAreas);
+
+% Surface area by the inferred map (complete coverage of each area)
+for a = 1:nA
+    for k = 1:2
+        h = subj.hemi(k);
+        inA = h.inferred.varea == options.visualAreas(a);
+        sa7(k, a) = sum(h.vertexArea(inA & h.inferred.eccen <= 7)); %#ok<AGROW>
+        sa8(k, a) = sum(h.vertexArea(inA & h.inferred.eccen <= 8)); %#ok<AGROW>
+    end
+end
+res.surfaceArea7 = sum(sa7, 1);
+res.surfaceArea8 = sum(sa8, 1);
+res.surfaceArea7ByHemi = sa7;
+
+for source = ["empirical", "inferred"]
+    r = struct();
+    r.ring.ecc = options.ringEcc;
+    r.ring.cmf = nan(nA, numel(options.ringEcc));
+    r.ring.cmfHemi = nan(nA, numel(options.ringEcc), 2);
+    r.fit = table('Size', [nA 4], ...
+        'VariableTypes', {'double','double','double','double'}, ...
+        'VariableNames', {'A','e2','rmsLog','nPoints'}, 'RowNames', names);
+    r.fractionDropped = nan(1, nA);
+    for a = 1:nA
+        sel = retinoVertexSelection(subj, options.visualAreas(a), ...
+            mapSource=source, r2Min=options.r2Min, ...
+            eccMax=options.eccMaxSelect);
+        r.fractionDropped(a) = sel.fractionDropped;
+        c = cmfMovingRing(sel.eccen, sel.area, options.ringEcc, ...
+            fractionNear=options.fractionNear);
+        r.ring.cmf(a,:) = c.value;
+        for k = 1:2
+            hk = sel.hemi == k;
+            ch = cmfMovingRing(sel.eccen(hk), sel.area(hk), ...
+                options.ringEcc, fractionNear=options.fractionNear, ...
+                fieldFraction=0.5);
+            r.ring.cmfHemi(a,:,k) = ch.value;
+        end
+        r.fit(a,:) = struct2table(fitHortonHoyt(options.ringEcc, c.value, ...
+            options.fitRange));
+        r.sectors(a) = cmfSectors(sel, options.sectorEccEdges, ...
+            options.sectorAngleEdges);
+    end
+
+    if any(options.visualAreas == 1)
+        for iw = 1:numel(options.wedgeWidths)
+            w = cmfMeridianWedges(subj, mapSource=source, ...
+                r2Min=options.r2Min, wedgeWidth=options.wedgeWidths(iw));
+            HM = sum(w.HM.surfaceArea);
+            UVM = sum(w.UVM.surfaceArea);
+            LVM = sum(w.LVM.surfaceArea);
+            w.HVA = 100 * (HM - (UVM + LVM)) / mean([HM, UVM + LVM]);
+            w.VMA = 100 * (LVM - UVM) / mean([LVM, UVM]);
+            r.wedges(iw) = w;
+        end
+    end
+    res.(source) = r;
+end
+
+if options.save
+    folder = cmfResultsDir("subjects");
+    if ~isfolder(folder), mkdir(folder); end
+    save(fullfile(folder, subject + ".mat"), 'res');
+end
+
+end
+
+function f = fitHortonHoyt(ecc, cmf, range)
+% Fit areal CMF = (A/(e + e2))^2 by least squares on log CMF
+use = ecc >= range(1) & ecc <= range(2) & isfinite(cmf) & cmf > 0;
+f = struct('A', NaN, 'e2', NaN, 'rmsLog', NaN, 'nPoints', nnz(use));
+if nnz(use) < 3, return; end
+e = ecc(use);
+y = log(cmf(use));
+% log cmf = 2*log(A) - 2*log(e + e2). For a fixed e2 the best log(A)
+% is closed form, so only e2 is searched.
+logA = @(e2) mean(y/2 + log(e + e2));
+resid = @(e2) y - (2*logA(e2) - 2*log(e + e2));
+e2 = fminbnd(@(e2) sum(resid(e2).^2), 0, 20);
+f.A = exp(logA(e2));
+f.e2 = e2;
+f.rmsLog = sqrt(mean(resid(e2).^2));
+end

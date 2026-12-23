@@ -25,7 +25,9 @@ Aims:
 ## Data (read-only)
 
 - Root: `/Users/aguirre/Aguirre-Brainard Lab Dropbox/Geoffrey Aguirre/TOME_c2cx/`
-- **Never write, move or delete anything in TOME_c2cx.** Results go in
+- **Never write, move or delete anything in TOME_c2cx** (one exception:
+  Flywheel downloads into `retinotopicMaps/` when the user asks; see
+  below). Results go in
   `results/` in this repo (git-ignored).
 - `rawAdaptiveOpticsData/<subject>_<OD|OS>/` (50 subjects, 22 GB):
   - `confocal/Results_foveated/*_confocal_Fouriest_Result.mat`
@@ -54,7 +56,18 @@ Aims:
   registration for every subject before combining.
 - Load only the variables needed, by name: `load(f,'density_map')`. Loading
   warns that `roi_size_fcn` refers to a function on a Windows path; ignore.
-- The cortical data will be added to TOME_c2cx later.
+- `retinotopicMaps/<TOME_30xx>/` (42 subjects) holds data the user had
+  Claude download from Flywheel (group `tome`, project `tome`) at their
+  request: bayesprf v0.2.5 outputs, plus `surf/` and `empiricalPRF/`
+  (the gear's inputs). Downloading further Flywheel data into this folder
+  is the one allowed write in TOME_c2cx, and only when the user asks.
+  Flywheel access: Python SDK in a scratch venv, key in
+  `~/.config/flywheel/user.json` (see HANDOFF "Cortical retinotopic
+  maps").
+- Retinotopic polar angle (inferred and empirical maps) uses
+  neuropythy's convention: 0° = upper vertical meridian, +90° = right
+  horizontal, ±180° = lower vertical. This differs from the retinal
+  convention above; state which one a function uses.
 
 ## Prior code (reference only)
 
