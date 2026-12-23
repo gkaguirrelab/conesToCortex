@@ -575,8 +575,18 @@ MRI session log; sheets Data, Withdrawal, Data (2)).
   `forwardmodel` prfTimeShift runs and `retinotopy-templates` v0.1.0
   (40 sessions).
 - Downloaded with the Flywheel Python SDK (`flywheel-sdk`, key in
-  `~/.config/flywheel/user.json`); the `fw-beta` CLI has no download
-  command. Group IDs, not labels, work in paths: use `tome`, not
+  `~/.config/flywheel/user.json`, saved by the user Dec 2026); the
+  `fw-beta` CLI has no download command. The SDK was installed in a
+  session scratch venv that may be gone; recreate with
+  `python3.12 -m venv <dir> && <dir>/bin/pip install flywheel-sdk`, then
+  `flywheel.Client()` reads the key itself. Never ask the user to paste
+  the key in chat. Useful calls: `fw.get_project('5a15f72fe108ff001bc0d2ca')`,
+  `fw.get_analysis(id)`, `analysis.get_file_zip_info(name)` and
+  `download_file_zip_member(name, member, dest)` (used to pull only
+  `T1w/<subject>/surf/*` from the 2.9 GB hcp-struct zip). The bayesprf
+  job's inputs (`fw.get_job(a.job.id).config['inputs']`) name the
+  structZip and nativeMgzMaps analyses; IDs per subject are in
+  `retinotopicMaps/flywheel_inputs_manifest.json`. Group IDs, not labels, work in paths: use `tome`, not
   `Connectome`.
 - Not yet inspected: the contents of `*_cmfResults.mat` and the zips.
 
