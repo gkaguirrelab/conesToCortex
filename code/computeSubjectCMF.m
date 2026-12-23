@@ -54,10 +54,10 @@ function res = computeSubjectCMF(subject, options)
 %                           values, 0.5-10 deg.
 %   fitRange              - [min max] eccentricity of the fit. [1 7]:
 %                           the 0-7 deg range of Benson et al. 2022 and
-%                           Himmelberg et al. 2023; above ~6.5 deg the
-%                           ring CMF turns up as the ring reaches the
-%                           vertices piled near the 10 deg selection
-%                           limit and the stimulus edge.
+%                           Himmelberg et al. 2023. Above ~6 deg the
+%                           maps themselves hold too much V1 area
+%                           (likely pRF centres pulled inward near the
+%                           10.4 deg stimulus edge; see HANDOFF "Aim 3").
 %   sectorEccEdges        - Default [1 2 4 8].
 %   sectorAngleEdges      - Default 0:15:180.
 %   wedgeWidths           - Default [15 25].

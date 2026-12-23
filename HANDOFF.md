@@ -482,8 +482,28 @@ Group results (n = 42, last run 2026-12-22):
   (A/(e+e2))² over 1–7°: V1 A 19.4 mm [IQR 17.9–21.4], e2 1.6° [1.1–2.1]
   (H&H 17.3/0.75; Schira 2007 19.2/0.77). V2 A 11.9, e2 0.33; V3 A
   13.6, e2 0.50; hV4 A 13.3, e2 0.94. e2 hits 0 for 5 V2 and 3 V3
-  subjects. All areas turn up above ~6.5° (ring reaches vertices piled
-  near the stimulus edge): fit range 1–7°.
+  subjects. All areas turn up above ~6° (see next item): fit range 1–7°.
+- **Why V1 CMF turns up at ~6° (checked 2026-12-22).** Not a
+  moving-ring artefact: at a 7° query the ring spans 6.5–7.5° (group
+  median), far from the 10° selection limit. Fixed 0.5° annuli with no
+  eccentricity limit show the same thing: empirical V1 CMF flattens at
+  ~6°, rises to 8.2 mm²/deg² at 7.75° (about twice H&H, 4.1), then falls
+  below H&H beyond ~10.5°. Against each subject's own (A/(e+e2))² fit
+  to 1–5°, V1 has a median +387 mm² (+32%) too much area at 5.5–9°
+  (41/42 subjects). It is in all three map sources (inferred: a sharp
+  peak at 6.5–7.5°). Alongside: R² falls from 0.47 at 8.25° to 0.06 at
+  9.25°, and fitted pRF size falls from 1.3° at 7° to 0.85° at 8–10°
+  where it should keep rising. Most likely cause: the stimulus-edge
+  effect. The aperture radius is 10.4° and bars are 2.6° wide; a pRF
+  near the edge sees only its inner part stimulated, so its fitted
+  centre is pulled inward and its size shrinks. Cortex that represents
+  ~8–11° is then assigned 6–9°, piling extra area there. The inferred
+  maps cannot correct this (gear input limited to 8°, and its data near
+  8° are the biased ones). Not proven: the 9–12° range is not clearly
+  depleted relative to the 1–5° extrapolation, and a decisive test
+  would simulate pRF fits to the real aperture. Practical consequence:
+  trust CMF to ~5.5–6°; the 1–7° fit range includes the start of the
+  bump.
 - Inferred maps agree with empirical for V1–V3; hV4 inferred CMF falls
   steeply beyond 2° (template-driven; e2 = 0 for 39/42).
 - Surface area within 7° (inferred labels, both hemis): V1 2409 ± 382,
