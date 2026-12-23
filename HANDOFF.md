@@ -473,16 +473,19 @@ fixation mask 0.75° in diameter (central 0.375°) was drawn on every
 frame. Assumes the stored `pRFimages.mat` was made with the `make_bars`
 defaults (not checked). Empirical eccentricities run out at 11–12°
 because pRF centres can be fitted beyond the aperture edge. The CMF
-analyses use vertices ≤ 10° (inside the aperture) and fit/plot 1–7/8°.
+analyses use vertices ≤ 10° (inside the aperture), fit 1–6° and plot
+1–8°.
 
 Group results (n = 42, last run 2026-12-22):
 - Moving-ring CMF, empirical maps, V1 median follows Horton & Hoyt from
   2–5°, lies between Dougherty 2003 and Duncan & Boynton 2003, matches
   Harvey & Dumoulin at 4°; lower than H&H at 1° (usual for fMRI). Fit
-  (A/(e+e2))² over 1–7°: V1 A 19.4 mm [IQR 17.9–21.4], e2 1.6° [1.1–2.1]
-  (H&H 17.3/0.75; Schira 2007 19.2/0.77). V2 A 11.9, e2 0.33; V3 A
-  13.6, e2 0.50; hV4 A 13.3, e2 0.94. e2 hits 0 for 5 V2 and 3 V3
-  subjects. All areas turn up above ~6° (see next item): fit range 1–7°.
+  (A/(e+e2))² over 1–6° (the user's choice, 2026-12-22; was 1–7°, which
+  gave V1 A 19.4, e2 1.6): V1 A 18.1 mm [IQR 16.6–20.0], e2 1.30°
+  [0.91–2.01] (H&H 17.3/0.75; Schira 2007 19.2/0.77). V2 A 11.6, e2
+  0.26; V3 A 13.2, e2 0.47; hV4 A 11.7, e2 0.69. e2 hits 0 for 8 V2, 4 V3
+  and 4 hV4 subjects (more than with 1–7°: a shorter range constrains e2
+  less). Median V1 rms log residual 0.10.
 - **Why V1 CMF turns up at ~6° (checked 2026-12-22).** Not a
   moving-ring artefact: at a 7° query the ring spans 6.5–7.5° (group
   median), far from the 10° selection limit. Fixed 0.5° annuli with no
@@ -502,8 +505,7 @@ Group results (n = 42, last run 2026-12-22):
   8° are the biased ones). Not proven: the 9–12° range is not clearly
   depleted relative to the 1–5° extrapolation, and a decisive test
   would simulate pRF fits to the real aperture. Practical consequence:
-  trust CMF to ~5.5–6°; the 1–7° fit range includes the start of the
-  bump.
+  trust CMF to ~5.5–6°, so the fit range is now 1–6°.
 - Inferred maps agree with empirical for V1–V3; hV4 inferred CMF falls
   steeply beyond 2° (template-driven; e2 = 0 for 39/42).
 - Surface area within 7° (inferred labels, both hemis): V1 2409 ± 382,
@@ -537,7 +539,8 @@ Group results (n = 42, last run 2026-12-22):
   42 subjects (V1–hV4, inferred eccentricity ≤ 12°) takes ~6 min;
   cached in `results/cmf/cleaned/`.
   Results with cleaned maps: CMF vs eccentricity close to empirical
-  (V1 A 21.9, e2 1.75; V2 13.1/0.28; V3 13.7/0.39; hV4 11.0/0.36),
+  (1–6° fits: V1 A 19.8, e2 1.44; V2 12.2/0.19; V3 13.4/0.39; hV4
+  11.2/0.43; inferred V1 19.6/1.64),
   slightly higher near 1° (no vertices dropped for low R²). Wedge
   asymmetries become strongly negative (HVA −38%, VMA −84% at ±15°).
   This is an artefact: only ~2% of V1 vertices have |angle| < 15° in

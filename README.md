@@ -177,7 +177,8 @@ Methods (`computeSubjectCMF`):
   area's vertices nearest in eccentricity; their summed area divided by
   the visual-field area of the ring they span. Both hemispheres are
   pooled. A fit of areal CMF = (A/(e + e2))², the Horton & Hoyt form,
-  over 1–7° gives two numbers per area and subject.
+  over 1–6° gives two numbers per area and subject (above ~6° the maps
+  hold too much area, probably a stimulus-edge effect; see HANDOFF).
 - **Sectors** (`cmfSectors`): CMF in eccentricity × 15° polar-angle
   sectors.
 - **Meridian wedges** (`cmfMeridianWedges`): V1 wedges of ±15° and ±25°

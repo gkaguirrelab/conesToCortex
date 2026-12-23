@@ -52,12 +52,11 @@ function res = computeSubjectCMF(subject, options)
 %   fractionNear          - Ring method fraction. Default 0.1.
 %   ringEcc               - Query eccentricities. Default 25 log-spaced
 %                           values, 0.5-10 deg.
-%   fitRange              - [min max] eccentricity of the fit. [1 7]:
-%                           the 0-7 deg range of Benson et al. 2022 and
-%                           Himmelberg et al. 2023. Above ~6 deg the
-%                           maps themselves hold too much V1 area
-%                           (likely pRF centres pulled inward near the
-%                           10.4 deg stimulus edge; see HANDOFF "Aim 3").
+%   fitRange              - [min max] eccentricity of the fit. [1 6]
+%                           (chosen by the user): above ~6 deg the maps
+%                           themselves hold too much V1 area (likely pRF
+%                           centres pulled inward near the 10.4 deg
+%                           stimulus edge; see HANDOFF "Aim 3").
 %   sectorEccEdges        - Default [1 2 4 8].
 %   sectorAngleEdges      - Default 0:15:180.
 %   wedgeWidths           - Default [15 25].
@@ -88,7 +87,7 @@ arguments
     options.eccMaxSelect (1,1) double = 10
     options.fractionNear (1,1) double = 0.1
     options.ringEcc (1,:) double = logspace(log10(0.5), 1, 25)
-    options.fitRange (1,2) double = [1 7]
+    options.fitRange (1,2) double = [1 6]
     options.sectorEccEdges (1,:) double = [1 2 4 8]
     options.sectorAngleEdges (1,:) double = 0:15:180
     options.wedgeWidths (1,:) double = [15 25]
