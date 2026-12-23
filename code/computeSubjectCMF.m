@@ -44,7 +44,8 @@ function res = computeSubjectCMF(subject, options)
 %   r2Min                 - Minimum empirical variance explained. 0.1.
 %   eccMaxSelect          - Vertices beyond this eccentricity (deg) are
 %                           not used by the ring method. Default 10
-%                           (stimulus reached ~12 deg).
+%                           (the bar aperture's radius was 10.4 deg;
+%                           see HANDOFF "Aim 3").
 %   fractionNear          - Ring method fraction. Default 0.1.
 %   ringEcc               - Query eccentricities. Default 25 log-spaced
 %                           values, 0.5-10 deg.

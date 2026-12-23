@@ -460,8 +460,19 @@ Method follows Benson's tutorial (README "Aim 3"). Data per subject:
 midgray from native white + pial (hcp-struct analysis), inferred maps
 (labels; benson17 prior, gear given vertices ≤ 8° only:
 `max-input-eccen` 8), empirical forwardmodel pRF maps (R² ≥ 0.1).
-Empirical V1 eccentricities thin out at 11–12°, so the stimulus reached
-about 12° (not confirmed with the user).
+Stimulus extent (from github.com/gkaguirrelab/tomeSpatialStimuli, commit
+3811a7d, pointed to by the user): `playStimulus` → `play_pRF(saveInfo)`
+with default display (UPenn SC3T: screen 69.7347 × 39.2257 cm, 1920 ×
+1080 px, square 0.0363 cm pixels, viewing distance 106.5 cm); bar images
+from `make_bars` defaults (`propScreen` 1: circular aperture of radius
+540 px = half the screen height = 19.61 cm), drawn at native size.
+Aperture radius = atan(19.61/106.5) = **10.4°**. Bars are 1/4 of the
+radius wide (2.6°), 8 directions, 16 s sweeps, TR 0.8 s. A grey
+fixation mask 0.75° in diameter (central 0.375°) was drawn on every
+frame. Assumes the stored `pRFimages.mat` was made with the `make_bars`
+defaults (not checked). Empirical eccentricities run out at 11–12°
+because pRF centres can be fitted beyond the aperture edge. The CMF
+analyses use vertices ≤ 10° (inside the aperture) and fit/plot 1–7/8°.
 
 Group results (n = 42, last run 2026-12-22):
 - Moving-ring CMF, empirical maps, V1 median follows Horton & Hoyt from
@@ -502,7 +513,6 @@ Group results (n = 42, last run 2026-12-22):
 - Aim 3: are the weak polar-angle asymmetries worth pursuing (cleaning
   the maps with neuropythy's `clean_retinotopy` in Python, or
   hand-drawn V1/V2 borders), or is the eccentricity CMF enough for aim 4?
-- Aim 3: confirm the retinotopy stimulus radius (data suggest ~12°).
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).
