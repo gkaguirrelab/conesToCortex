@@ -1,8 +1,9 @@
-function folder = cmfResultsDir(part)
+function folder = cmfResultsDir(part, dataset)
 % Folder in results/ for one kind of cortical magnification output
 %
 % Syntax:
 %   folder = cmfResultsDir(part)
+%   folder = cmfResultsDir(part, "nyu")
 %
 % Description:
 %   Returns the folder, inside this repository's git-ignored results/
@@ -15,11 +16,18 @@ function folder = cmfResultsDir(part)
 %     results/cmf/cleaned/    cleaned pRF maps (addCleanedRetinotopy)
 %     results/cmf/borders/    flat maps of inferred vs field-sign V1/V2
 %                             borders (plotV1Border), <subject>.png
+%     results/cmf/comparison/ TOME vs NYU vs HCP asymmetry comparison
+%                             (runAsymmetryComparison)
+%
+%   Results for the NYU Retinotopy Dataset (loadNYUSubject) go in the
+%   same parts under results/cmf/nyu/.
 %
 %   The folder is not created here; functions that write create it.
 %
 % Inputs:
-%   part                  - String. "subjects", "group", "cleaned" or "borders".
+%   part                  - String. "subjects", "group", "cleaned", "borders" or
+%                           "comparison".
+%   dataset               - String. "tome" (default) or "nyu".
 %
 % Outputs:
 %   folder                - Char. Absolute path of the folder.
@@ -30,10 +38,14 @@ function folder = cmfResultsDir(part)
 %}
 
 arguments
-    part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned", "borders"])}
+    part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned", "borders", "comparison"])}
+    dataset (1,1) string {mustBeMember(dataset, ["tome", "nyu"])} = "tome"
 end
 
-root = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'results');
-folder = fullfile(root, 'cmf', char(part));
+root = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'results', 'cmf');
+if dataset == "nyu"
+    root = fullfile(root, 'nyu');
+end
+folder = fullfile(root, char(part));
 
 end

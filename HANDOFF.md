@@ -616,6 +616,84 @@ Group results (n = 42, last run 2026-12-22):
   (they use the cleaned maps, which now exist; the tutorial calls them
   noisy).
 
+## Asymmetry comparison with NYU and HCP (2026-12-24)
+
+The user asked what features of our data make the polar-angle
+asymmetries weak, using published datasets. Downloaded (user approved,
+into git-ignored `results/external/`): parts of the NYU Retinotopy
+Dataset (OpenNeuro ds003787, from the openneuro.org S3 bucket; 2.5 GB:
+`derivatives/prfanalyze-vista` mgz, `ROIs`, per-hemisphere
+`bayesian_inference_maps`, FreeSurfer white/pial/sphere.reg, top-level
+files) and Benson 2021's `DROI_table.csv` and `v1_summary_table.csv`
+(OSF 5gprz, md5 checked). HCP pRF results (OSF bw9ec, 1 GB) not
+downloaded. Script: scratchpad `ext_dl/fetch.py` (may be cleared).
+
+NYU conventions, checked against the data: vistasoft y is positive
+downward (neuropythy angle = atan2d(x, -y); with y up the V1 field sign
+comes out positive); the inferred angle is unsigned 0–180 in both
+hemispheres (negated for rh in `loadNYUSubject`). 43 subjects
+(wlsubj000 and the average are group entries). NYU mesh edges 0.69 mm
+(TOME 0.88). The NYU inferred maps look odd in V1: 19% of vertices
+within 15° of the UVM against 10% of the LVM, and inferred-map wedges
+give HVA about −100%; the inferred-map results for NYU are not usable.
+The wedge HM line and the dorsal/ventral split always come from the
+inferred angle, which may also distort NYU wedges.
+
+Results (median over subjects; wedges on empirical maps, 1–7°, both
+hemispheres; `results/cmf/comparison/asym_byWidth.png`):
+
+| | ±10° HVA / VMA | ±20° | ±30° |
+|---|---|---|---|
+| HCP 7T, hand-drawn (Benson 2021 table, n=163) | 73 / 104 | 57 / 47 | 47 / 22 |
+| NYU 3T, hand-drawn (our code, n=43) | 85 / −4 | 60 / 1 | 48 / 7 |
+| NYU, inferred borders | 51 / 4 | 33 / 6 | 33 / 23 |
+| NYU, field-sign borders | 40 / −32 | 29 / −16 | 22 / −12 |
+| TOME, inferred borders (n=42) | 22 / −12 | 23 / −18 | 21 / −16 |
+| TOME, field-sign borders | 27 / −11 | 30 / −3 | 22 / −9 |
+
+- Our code with hand-drawn borders on NYU reproduces HCP's HVA at every
+  width. Automatic borders (inferred or field-sign) on the same NYU maps
+  give about half (±20°: 60 → 29–33). Inferred V1 is 25% larger than
+  hand-drawn V1 in NYU (1–8°; Dice 0.84): about 110 mm²/hemisphere is
+  cortex the raters called V2 (inferred dorsal border ~3.3 mm further
+  out), ~200 mm² lies outside the drawn ROI. Field-sign borders sit
+  closer to the drawn ones (~0.5 mm) but still give low HVA.
+- With the same (automatic) borders TOME's HVA is about 2/3 of NYU's
+  (±10°: 22 vs 51; ±20°: 23 vs 33; ±30°: 21 vs 33).
+- Wedge areas (`asym_wedgeAreas.png`): TOME's HM wedges match HCP's
+  (±10°: 365 vs 307 mm²; ±30°: 808 vs 863); TOME's vertical-meridian
+  wedges are larger (±10°: UVM 147, LVM 136 vs HCP 37, 114; ±30°: 339,
+  303 vs 248, 293). The weak TOME HVA comes from too much area counted
+  near the vertical meridians, especially the UVM. NYU's ±10° HM wedge
+  (768 mm²) is inflated, larger than its ±20° wedge, probably stray
+  isoline crossings in the noisier raw NYU maps (and/or the odd NYU
+  inferred HM line).
+- VMA: only HCP shows the published positive VMA. NYU with hand-drawn
+  borders through our code gives ~0 (Himmelberg 2021 reported ~+30 with
+  their pipeline), so VMA failure is at least partly our wedge method,
+  not TOME's data.
+- Map features (`asym_mapFeatures.png`, `mapFeatures.csv`): coverage near
+  the meridians is the same in TOME and NYU (within 15° of UVM 3.9% vs
+  3.4%, of LVM 7.2% vs 8.6%; 2nd/98th percentile 11°/174° vs 11°/176°),
+  so meridian compression is not specific to TOME. TOME maps are
+  smoother than NYU's (median |Δangle| 2.65 vs 3.44 deg/mm, smoother
+  than the inferred template's 2.83), agree with their inferred maps
+  far more closely (median 3° vs 34°), and have higher R² (0.72 vs
+  0.61). Possible cause: TOME pRFs fitted on a coarser grid (e.g. 32k
+  CIFTI) and resampled to the native surface, or smoothed before
+  fitting; not checked (gear configs not read).
+- Smoothing NYU maps (2/4/6 mm FWHM) moves angles away from the
+  meridians (UVM fraction 3.4 → 0.2%) but *raises* HVA (hand-drawn ±20°:
+  60 → 82 → 96 → 119), so smoothing does not explain TOME's low HVA.
+
+Interpretation: two factors. (1) Border placement: automatic V1/V2
+borders roughly halve HVA in the same data; TOME has only automatic
+borders. (2) TOME's data/maps give ~2/3 of NYU's HVA with the same
+borders, via larger vertical-meridian wedges; smoothing is ruled out as
+the cause, so the remaining candidates are TOME's pRF fitting/resampling
+pipeline, data quality per run, and the smaller stimulus (10.4° vs
+12.4°). VMA is not reproduced by our wedge code even on NYU.
+
 ## Open questions for the user
 
 - Aim 3: neither cleaning nor data-driven V1/V2 borders rescue the

@@ -66,8 +66,9 @@ function out = cmfMeridianWedges(subj, options)
 %                           empirical pRFs. Default 0.1.
 %   minEdges              - Scalar. Fewest straddling edges for a stripe's
 %                           own half-width. Default 3.
-%   borders               - "inferred" (default) or "fieldsign": source
-%                           of the V1 label and V1/V2 borders.
+%   borders               - "inferred" (default), "fieldsign" or "drawn"
+%                           (hand-drawn labels, NYU dataset): source of
+%                           the V1 label and V1/V2 borders.
 %   visualArea            - Scalar label of the area (default 1, V1). The
 %                           vertical-meridian borders are those with the
 %                           next area out (V1/V2); only V1 is supported.
@@ -99,7 +100,7 @@ arguments
     options.r2Min (1,1) double = 0.1
     options.minEdges (1,1) double {mustBePositive} = 3
     options.borders (1,1) string {mustBeMember(options.borders, ...
-        ["inferred", "fieldsign"])} = "inferred"
+        ["inferred", "fieldsign", "drawn"])} = "inferred"
     options.visualArea (1,1) double {mustBeMember(options.visualArea, 1)} = 1
 end
 
@@ -121,6 +122,8 @@ for k = 1:numel(subj.hemi)
     inf = h.inferred;
     if options.borders == "fieldsign"
         va = h.border.varea;
+    elseif options.borders == "drawn"
+        va = h.drawn.varea;
     else
         va = inf.varea;
     end

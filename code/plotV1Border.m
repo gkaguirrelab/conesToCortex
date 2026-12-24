@@ -10,8 +10,10 @@ function fig = plotV1Border(subj, borders, options)
 %   empirical polar angle (faded where R² < r2Min) and the smoothed
 %   empirical field sign from estimateV1Border. On both, black dots mark
 %   the inferred (Bayesian) V1/V2 border and white dots the data-driven
-%   border; grey dots mark the inferred 1 and 8 deg iso-eccentricity
-%   lines inside V1.
+%   border; magenta dots the hand-drawn border where the subject has one
+%   (NYU dataset); grey dots mark the inferred 1 and 8 deg
+%   iso-eccentricity lines inside V1. The sphere.reg surface is read from
+%   subj.surfDir when present.
 %
 %   The flat map is an azimuthal equidistant projection of the
 %   FreeSurfer sphere.reg surface about the centre of inferred V1,
@@ -55,8 +57,11 @@ end
 fig = figure('Position', [50 50 1100 1000], 'Color', 'w', ...
     'Visible', matlab.lang.OnOffSwitchState(options.visible));
 tl = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-title(tl, sprintf('%s: inferred (black) vs field-sign (white) V1/V2 border', ...
-    subj.subject), 'Interpreter', 'none');
+ttl = '%s: inferred (black) vs field-sign (white) V1/V2 border';
+if isfield(subj.hemi, 'drawn')
+    ttl = [ttl ', hand-drawn (magenta)'];
+end
+title(tl, sprintf(ttl, subj.subject), 'Interpreter', 'none');
 
 angCmap = [linspace(0.1, 0.1, 64)', linspace(0.3, 0.8, 64)', ...
     linspace(0.9, 0.2, 64)'; linspace(0.1, 0.9, 64)', ...
@@ -68,8 +73,13 @@ for k = 1:2
     h = subj.hemi(k);
     b = borders(k);
     inf = h.inferred;
-    sph = readFsSurface(fullfile(options.dataRoot, 'retinotopicMaps', ...
-        subj.subject, 'surf', [h.name '.sphere.reg']));
+    if isfield(subj, 'surfDir')
+        surfDir = subj.surfDir;
+    else
+        surfDir = fullfile(options.dataRoot, 'retinotopicMaps', ...
+            subj.subject, 'surf');
+    end
+    sph = readFsSurface(fullfile(surfDir, [h.name '.sphere.reg']));
     [X, Y] = flatten(sph, inf);
 
     show = ismember(inf.varea, [1 2 3]) & inf.eccen <= 13;
@@ -77,6 +87,11 @@ for k = 1:2
 
     infB = borderVertices(h.faces, inf.varea, inf.eccen, 12);
     empB = borderVertices(h.faces, b.varea, inf.eccen, 12);
+    if isfield(h, 'drawn')
+        drawnB = borderVertices(h.faces, h.drawn.varea, inf.eccen, 12);
+    else
+        drawnB = [];
+    end
     isoE = isoEcc(h.faces, inf, [1 8]);
 
     ang = abs(h.empirical.angle);
@@ -106,6 +121,8 @@ for k = 1:2
             'MarkerSize', 4);
         plot(ax, X(infB), Y(infB), 'k.', 'MarkerSize', 7);
         plot(ax, X(empB), Y(empB), '.', 'Color', 'w', 'MarkerSize', 5);
+        plot(ax, X(drawnB), Y(drawnB), '.', 'Color', [1 0 1], ...
+            'MarkerSize', 5);
         axis(ax, 'equal', 'off');
         sel = F(:);
         pad = 3;

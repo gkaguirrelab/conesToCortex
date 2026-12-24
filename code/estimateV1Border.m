@@ -35,14 +35,12 @@ function out = estimateV1Border(h, options)
 %      is V2. Vertices with no data after smoothing keep their inferred
 %      label. Outside the domain labels are the inferred ones.
 %
-%   Disagreement with the inferred border. Shortest-path distance along
-%   the midgray mesh from each vertex to the empirical border. For each
-%   V1 vertex on the inferred V1/V2 border, the signed displacement is
-%   that distance, positive when the vertex is inside empirical V1 (the
-%   empirical border lies further out: V1 is larger) and negative when it
-%   is not. Displacements are summarised by dorsal (lower field, inferred
-%   folded angle >= 90) and ventral (upper field) border and by inferred
-%   eccentricity band.
+%   Disagreement with the inferred border is measured by
+%   compareV1Labels (reference = inferred labels, test = these): for
+%   each V1 vertex on the inferred V1/V2 border, the signed distance
+%   along the mesh to the field-sign border, positive when the
+%   field-sign V1 is larger there; by dorsal and ventral border and by
+%   inferred eccentricity band.
 %
 %   Polar angle convention: neuropythy's, 0 = UVM, ±180 = LVM.
 %
@@ -72,9 +70,9 @@ function out = estimateV1Border(h, options)
 %       displacement        struct: dorsal, ventral, each a vector over
 %                           inferred border vertices in 1-8 deg (mm), with
 %                           ecc (their inferred eccentricity)
-%       summary             struct: median signed displacement (mm) and
-%                           median absolute displacement, dorsal and
-%                           ventral, for each band (rows) and overall
+%       summary             struct from compareV1Labels: median signed
+%                           and absolute displacement (mm), mean, n;
+%                           dorsal and ventral, per band and overall
 %       area                struct: inferredV1, empiricalV1 (mm², within
 %                           inferred eccentricity bandEdges(1)-(end)),
 %                           dice (overlap of the two V1s in that range)
@@ -165,55 +163,17 @@ varea = inf.varea;
 dataHere = domain & isfinite(fs);
 varea(dataHere & v1) = 1;
 varea(dataHere & ~v1) = 2;
-v1 = varea == 1 & domain;
-
-% Disagreement: signed distance from the empirical border
-isB = (v1(E(:,1)) & domain(E(:,2)) & ~v1(E(:,2))) | ...
-    (v1(E(:,2)) & domain(E(:,1)) & ~v1(E(:,1)));
-empBorder = unique(E(isB, :));
-dEmp = distanceFromSet(G, empBorder);
-signedEmp = dEmp;
-signedEmp(~v1) = -dEmp(~v1);
-
-bV = unique(E(infBorderE, :));
-bV = bV(infV1(bV) & inf.eccen(bV) >= options.bandEdges(1) & ...
-    inf.eccen(bV) < options.bandEdges(end));
-dorsal = abs(inf.angle(bV)) >= 90;
 
 out.varea = varea;
 out.fieldSign = fs;
 out.domain = domain;
-parts = ["dorsal", "ventral"];
-sel = {dorsal, ~dorsal};
-nB = numel(options.bandEdges) - 1;
-for p = 1:2
-    v = bV(sel{p});
-    out.displacement.(parts(p)) = signedEmp(v);
-    out.displacement.(parts(p) + "Ecc") = inf.eccen(v);
-    for b = 1:nB + 1
-        if b <= nB
-            inBand = inf.eccen(v) >= options.bandEdges(b) & ...
-                inf.eccen(v) < options.bandEdges(b+1);
-        else
-            inBand = true(size(v));
-        end
-        d = signedEmp(v(inBand));
-        d = d(isfinite(d));
-        out.summary.signed(b, p) = median(d);
-        out.summary.absolute(b, p) = median(abs(d));
-        out.summary.n(b, p) = numel(d);
-    end
-end
-out.summary.rows = [compose("%g-%g", options.bandEdges(1:end-1)', ...
-    options.bandEdges(2:end)'); "all"];
-out.summary.columns = parts;
 
-band = inf.eccen >= options.bandEdges(1) & inf.eccen < options.bandEdges(end);
-a = h.vertexArea;
-out.area.inferredV1 = sum(a(band & infV1));
-out.area.empiricalV1 = sum(a(band & varea == 1));
-both = sum(a(band & infV1 & varea == 1));
-out.area.dice = 2 * both / (out.area.inferredV1 + out.area.empiricalV1);
+% Disagreement with the inferred border (compareV1Labels)
+c = compareV1Labels(h, inf.varea, varea, bandEdges=options.bandEdges);
+out.displacement = c.displacement;
+out.summary = c.summary;
+out.area = struct('inferredV1', c.area.refV1, ...
+    'empiricalV1', c.area.testV1, 'dice', c.area.dice);
 allD = abs([out.displacement.dorsal; out.displacement.ventral]);
 out.fractionAtCap = mean(allD >= options.maxShift - edgeLength);
 out.nSteps = nSteps;

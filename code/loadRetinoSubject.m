@@ -54,6 +54,8 @@ function subj = loadRetinoSubject(subject, options)
 %         inferred            struct: angle, eccen, sigma, varea, x, y
 %         empirical           struct: angle, eccen, sigma, r2, x, y
 %                             (NaN where no fit was made)
+%       dataset             "tome"
+%       surfDir             folder of the FreeSurfer surfaces
 %
 % Examples:
 %{
@@ -125,7 +127,8 @@ for k = 1:2
     hemi(k) = h; %#ok<AGROW>
 end
 
-subj = struct('subject', subject, 'hemi', hemi);
+subj = struct('subject', subject, 'hemi', hemi, 'dataset', "tome", ...
+    'surfDir', fullfile(subjDir, 'surf'));
 
 end
 

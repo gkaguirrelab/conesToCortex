@@ -44,7 +44,9 @@ arguments
     options.recompute (1,1) logical = false
 end
 
-folder = cmfResultsDir("cleaned");
+dataset = "tome";
+if isfield(subj, 'dataset'), dataset = subj.dataset; end
+folder = cmfResultsDir("cleaned", dataset);
 file = fullfile(folder, subj.subject + ".mat");
 settings = struct('visualAreas', options.visualAreas, ...
     'eccMax', options.eccMax);

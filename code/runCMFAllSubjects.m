@@ -4,6 +4,7 @@ function group = runCMFAllSubjects(options)
 % Syntax:
 %   group = runCMFAllSubjects()
 %   group = runCMFAllSubjects(subjects=["TOME_3001" "TOME_3002"])
+%   group = runCMFAllSubjects(dataset="nyu")
 %
 % Description:
 %   Runs computeSubjectCMF for each subject (saving
@@ -16,14 +17,19 @@ function group = runCMFAllSubjects(options)
 %   the V1 wedge asymmetries (HVA, VMA; suffix _fs with the field-sign
 %   V1/V2 borders), and per hemisphere the V1 area (1-8 deg) with the
 %   inferred and field-sign borders, their Dice overlap and the median
-%   signed border shifts (estimateV1Border).
+%   signed border shifts (estimateV1Border); for "nyu" also the
+%   hand-drawn V1 area and the Dice overlap of inferred and field-sign V1
+%   with it, and asymmetries with hand-drawn borders (suffix _drawn).
 %
 % Inputs:
 %   none
 %
 % Optional key/value pairs:
-%   subjects              - String vector. Default listRetinoSubjects().
-%   dataRoot              - TOME_c2cx folder. Default c2cxDataRoot().
+%   dataset               - "tome" (default) or "nyu" (NYU Retinotopy
+%                           Dataset; results in cmfResultsDir(.., "nyu")).
+%   subjects              - String vector. Default listRetinoSubjects()
+%                           or listNYUSubjects().
+%   dataRoot              - Data folder. Default from the dataset.
 %
 % Outputs:
 %   group                 - Struct: subjects, results (cell of
@@ -36,17 +42,25 @@ function group = runCMFAllSubjects(options)
 %}
 
 arguments
-    options.subjects (:,1) string = listRetinoSubjects()
-    options.dataRoot {mustBeTextScalar} = c2cxDataRoot()
+    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu"])} = "tome"
+    options.subjects (:,1) string = strings(0, 1)
+    options.dataRoot {mustBeTextScalar} = ""
 end
 
 subjects = options.subjects;
+if isempty(subjects)
+    if options.dataset == "nyu"
+        subjects = listNYUSubjects();
+    else
+        subjects = listRetinoSubjects();
+    end
+end
 n = numel(subjects);
 results = cell(n, 1);
 for i = 1:n
     fprintf('%s (%d/%d)\n', subjects(i), i, n);
-    results{i} = computeSubjectCMF(subjects(i), dataRoot=options.dataRoot, ...
-        save=true);
+    results{i} = computeSubjectCMF(subjects(i), dataset=options.dataset, ...
+        dataRoot=options.dataRoot, save=true);
 end
 
 % One row per subject
@@ -74,6 +88,12 @@ for src = sources
             cellfun(@(r) r.(src).wedgesFS(iw).HVA, results);
         T.("V1_VMA" + widths(iw) + "_" + tag + "_fs") = ...
             cellfun(@(r) r.(src).wedgesFS(iw).VMA, results);
+        if isfield(results{1}.(src), 'wedgesDrawn')
+            T.("V1_HVA" + widths(iw) + "_" + tag + "_drawn") = ...
+                cellfun(@(r) r.(src).wedgesDrawn(iw).HVA, results);
+            T.("V1_VMA" + widths(iw) + "_" + tag + "_drawn") = ...
+                cellfun(@(r) r.(src).wedgesDrawn(iw).VMA, results);
+        end
     end
 end
 
@@ -85,13 +105,19 @@ for k = 1:2
     T.("V1dice_" + hn(k)) = cellfun(@(r) r.borders(k).area.dice, results);
     T.("borderShiftDorsal_" + hn(k)) = cellfun(@(r) r.borders(k).summary.signed(end,1), results);
     T.("borderShiftVentral_" + hn(k)) = cellfun(@(r) r.borders(k).summary.signed(end,2), results);
+    if isfield(results{1}, 'bordersDrawn')
+        T.("V1area_drawn_" + hn(k)) = cellfun(@(r) r.bordersDrawn(k).inferred.area.refV1, results);
+        T.("V1dice_inf_drawn_" + hn(k)) = cellfun(@(r) r.bordersDrawn(k).inferred.area.dice, results);
+        T.("V1dice_fs_drawn_" + hn(k)) = cellfun(@(r) r.bordersDrawn(k).fieldsign.area.dice, results);
+    end
 end
 
+group.dataset = options.dataset;
 group.subjects = subjects;
 group.results = results;
 group.summary = T;
 
-folder = cmfResultsDir("group");
+folder = cmfResultsDir("group", options.dataset);
 if ~isfolder(folder), mkdir(folder); end
 save(fullfile(folder, 'cmfGroup.mat'), 'group');
 writetable(T, fullfile(folder, 'cmfSummary.csv'));

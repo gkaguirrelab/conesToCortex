@@ -4,6 +4,7 @@ function res = computeSubjectCMF(subject, options)
 % Syntax:
 %   res = computeSubjectCMF(subject)
 %   res = computeSubjectCMF(subject, dataRoot=root, save=true)
+%   res = computeSubjectCMF("sub-wlsubj001", dataset="nyu")
 %
 % Description:
 %   Computes areal cortical magnification (mm² of midgray cortex per deg²
@@ -32,6 +33,7 @@ function res = computeSubjectCMF(subject, options)
 %               widths in wedgeWidths, with the inferred V1/V2 borders;
 %     wedgesFS  the same with data-driven (field-sign) V1/V2 borders
 %               (estimateV1Border, via addV1Borders);
+%     wedgesDrawn  the same with hand-drawn borders (NYU dataset only);
 %               both with HVA and VMA:
 %                 HVA = 100*(HM - (UVM+LVM)) / mean(HM, UVM+LVM)
 %                 VMA = 100*(LVM - UVM) / mean(LVM, UVM)
@@ -45,7 +47,12 @@ function res = computeSubjectCMF(subject, options)
 %   subject               - String. TOME subject ID, e.g. "TOME_3001".
 %
 % Optional key/value pairs:
-%   dataRoot              - TOME_c2cx folder. Default c2cxDataRoot().
+%   dataset               - "tome" (default; loadRetinoSubject) or "nyu"
+%                           (the public NYU Retinotopy Dataset;
+%                           loadNYUSubject). Results for "nyu" go in
+%                           cmfResultsDir(..., "nyu").
+%   dataRoot              - Data folder. Default c2cxDataRoot() for
+%                           "tome", nyuDataRoot() for "nyu".
 %   visualAreas           - Vector of labels. Default [1 2 3 4].
 %   r2Min                 - Minimum empirical variance explained. 0.1.
 %   eccMaxSelect          - Vertices beyond this eccentricity (deg) are
@@ -80,7 +87,10 @@ function res = computeSubjectCMF(subject, options)
 %                           wedgesFS (V1); surfaceArea7, surfaceArea8
 %                           (1 x nAreas, both hemispheres, mm²); and
 %                           borders (1x2, per hemisphere: the summary,
-%                           area and displacement of estimateV1Border).
+%                           area and displacement of estimateV1Border);
+%                           for "nyu" also bordersDrawn (1x2 struct with
+%                           inferred and fieldsign: compareV1Labels of
+%                           each against the hand-drawn labels).
 %
 % Examples:
 %{
@@ -90,7 +100,8 @@ function res = computeSubjectCMF(subject, options)
 
 arguments
     subject (1,1) string
-    options.dataRoot {mustBeTextScalar} = c2cxDataRoot()
+    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu"])} = "tome"
+    options.dataRoot {mustBeTextScalar} = ""
     options.visualAreas (1,:) double = [1 2 3 4]
     options.r2Min (1,1) double = 0.1
     options.eccMaxSelect (1,1) double = 10
@@ -110,7 +121,19 @@ areaLabels = struct('n', {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}, ...
     'name', {'V1','V2','V3','hV4','VO1','VO2','LO1','LO2','TO1','TO2','V3b','V3a'});
 names = {areaLabels(options.visualAreas).name};
 
-subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
+if strlength(options.dataRoot) == 0
+    if options.dataset == "nyu"
+        options.dataRoot = nyuDataRoot();
+    else
+        options.dataRoot = c2cxDataRoot();
+    end
+end
+if options.dataset == "nyu"
+    subj = loadNYUSubject(subject, dataRoot=options.dataRoot);
+else
+    subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
+end
+hasDrawn = isfield(subj.hemi, 'drawn');
 if any(options.sources == "cleaned")
     subj = addCleanedRetinotopy(subj);
 end
@@ -137,6 +160,13 @@ for k = 1:2
     res.borders(k) = struct('summary', b.summary, 'area', b.area, ...
         'displacement', b.displacement, 'fwhm', b.fwhm, ...
         'maxShift', b.maxShift, 'fractionAtCap', b.fractionAtCap);
+    if hasDrawn
+        hk = subj.hemi(k);
+        res.bordersDrawn(k).inferred = compareV1Labels(hk, ...
+            hk.drawn.varea, hk.inferred.varea);
+        res.bordersDrawn(k).fieldsign = compareV1Labels(hk, ...
+            hk.drawn.varea, b.varea);
+    end
 end
 
 for source = options.sources
@@ -170,7 +200,9 @@ for source = options.sources
     end
 
     if any(options.visualAreas == 1)
-        for bs = ["inferred", "fieldsign"]
+        borderSources = ["inferred", "fieldsign"];
+        if hasDrawn, borderSources(end+1) = "drawn"; end
+        for bs = borderSources
             for iw = 1:numel(options.wedgeWidths)
                 w = cmfMeridianWedges(subj, mapSource=source, ...
                     r2Min=options.r2Min, wedgeWidth=options.wedgeWidths(iw), ...
@@ -182,8 +214,10 @@ for source = options.sources
                 w.VMA = 100 * (LVM - UVM) / mean([LVM, UVM]);
                 if bs == "inferred"
                     r.wedges(iw) = w;
-                else
+                elseif bs == "fieldsign"
                     r.wedgesFS(iw) = w;
+                else
+                    r.wedgesDrawn(iw) = w;
                 end
             end
         end
@@ -192,10 +226,10 @@ for source = options.sources
 end
 
 if options.save
-    folder = cmfResultsDir("subjects");
+    folder = cmfResultsDir("subjects", options.dataset);
     if ~isfolder(folder), mkdir(folder); end
     save(fullfile(folder, subject + ".mat"), 'res');
-    folder = cmfResultsDir("borders");
+    folder = cmfResultsDir("borders", options.dataset);
     if ~isfolder(folder), mkdir(folder); end
     fig = plotV1Border(subj, [subj.hemi.border], dataRoot=options.dataRoot, ...
         saveFile=fullfile(folder, subject + ".png"), visible=false);

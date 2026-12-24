@@ -61,7 +61,9 @@ arguments
     options.eccRange (1,2) double = [1 8]
 end
 
-folder = cmfResultsDir("group");
+dataset = "tome";
+if isfield(group, 'dataset'), dataset = group.dataset; end
+folder = cmfResultsDir("group", dataset);
 if ~isfolder(folder), mkdir(folder); end
 pub = publishedCMF();
 R = group.results;

@@ -82,6 +82,10 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   cmf/group/            group CMF tables and comparison figures
   cmf/cleaned/          cleaned pRF maps per subject (cache)
   cmf/borders/          flat maps of inferred vs field-sign V1/V2 borders
+  cmf/nyu/              the same analyses run on the NYU Retinotopy Dataset
+  cmf/comparison/       TOME vs NYU vs HCP asymmetry comparison
+  external/             public datasets (NYU ds003787 parts; Benson 2021
+                        wedge tables from OSF 5gprz)
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -196,6 +200,17 @@ Methods (`computeSubjectCMF`):
   5 mm from the inferred border. `plotV1Border` draws flat maps of both
   borders for each subject (`results/cmf/borders/<subject>.png`).
 - **Surface area** of each area within 7°.
+
+**Comparison with public datasets.** To find out why the TOME V1
+asymmetries are weaker than published ones, the same code runs on the
+NYU Retinotopy Dataset (Himmelberg et al. 2021; 43 subjects, 3T, with
+hand-drawn V1–hV4; `loadNYUSubject`, `runCMFAllSubjects(dataset="nyu")`),
+and `runAsymmetryComparison` / `plotAsymmetryComparison` compare TOME,
+NYU and Benson et al. 2021's HCP 7T wedge areas with matched wedge
+widths (±10/20/30°, 1–7°), border sources (inferred, field-sign,
+hand-drawn) and NYU maps smoothed on the surface
+(`smoothEmpiricalMap`); `retinoMapFeatures` summarises map properties.
+Results in `results/cmf/comparison/`; findings in HANDOFF.
 
 `runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`
 (cleaning all 42 subjects takes about 6 min the first time),

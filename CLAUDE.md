@@ -69,6 +69,11 @@ Aims:
   horizontal, ±180° = lower vertical. This differs from the retinal
   convention above; state which one a function uses.
 
+- Public comparison data (NYU Retinotopy Dataset parts, Benson 2021 OSF
+  tables) were downloaded at the user's request into the git-ignored
+  `results/external/`; `nyuDataRoot()` points there. NYU conventions:
+  vistasoft y points down; inferred angle unsigned (see HANDOFF).
+
 ## Prior code (reference only)
 
 `/Users/aguirre/Documents/MATLAB/projects/retinaTOMEAnalysis/code/coneDensity`
