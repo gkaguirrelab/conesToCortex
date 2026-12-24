@@ -13,7 +13,10 @@ function group = runCMFAllSubjects(options)
 %   holding for each visual area the surface area within 7 deg and the
 %   Horton & Hoyt-form fit (A, e2) for each map source (columns tagged
 %   emp, inf and cln for the empirical, inferred and cleaned maps), and
-%   the V1 wedge asymmetries (HVA, VMA).
+%   the V1 wedge asymmetries (HVA, VMA; suffix _fs with the field-sign
+%   V1/V2 borders), and per hemisphere the V1 area (1-8 deg) with the
+%   inferred and field-sign borders, their Dice overlap and the median
+%   signed border shifts (estimateV1Border).
 %
 % Inputs:
 %   none
@@ -67,7 +70,21 @@ for src = sources
             cellfun(@(r) r.(src).wedges(iw).HVA, results);
         T.("V1_VMA" + widths(iw) + "_" + tag) = ...
             cellfun(@(r) r.(src).wedges(iw).VMA, results);
+        T.("V1_HVA" + widths(iw) + "_" + tag + "_fs") = ...
+            cellfun(@(r) r.(src).wedgesFS(iw).HVA, results);
+        T.("V1_VMA" + widths(iw) + "_" + tag + "_fs") = ...
+            cellfun(@(r) r.(src).wedgesFS(iw).VMA, results);
     end
+end
+
+% V1/V2 border disagreement (field sign vs inferred), per hemisphere
+for k = 1:2
+    hn = ["lh", "rh"];
+    T.("V1area_inf_" + hn(k)) = cellfun(@(r) r.borders(k).area.inferredV1, results);
+    T.("V1area_fs_" + hn(k)) = cellfun(@(r) r.borders(k).area.empiricalV1, results);
+    T.("V1dice_" + hn(k)) = cellfun(@(r) r.borders(k).area.dice, results);
+    T.("borderShiftDorsal_" + hn(k)) = cellfun(@(r) r.borders(k).summary.signed(end,1), results);
+    T.("borderShiftVentral_" + hn(k)) = cellfun(@(r) r.borders(k).summary.signed(end,2), results);
 end
 
 group.subjects = subjects;

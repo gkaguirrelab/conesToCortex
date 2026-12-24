@@ -53,8 +53,9 @@ on the confocal scale with fixed ratios ×1.046 / ×0.945. Median RMS
 0.0274 log10.
 
 Aim 3 (cortical magnification) runs for all 42 subjects with retinotopic
-maps (see "Aim 3" below), with empirical, inferred and cleaned maps:
-`runCMFAllSubjects()` (~40 s; ~6 min more the first time, to clean) →
+maps (see "Aim 3" below), with empirical, inferred and cleaned maps, and V1 wedges with both
+inferred and field-sign V1/V2 borders:
+`runCMFAllSubjects()` (~85 s; ~6 min more the first time, to clean) →
 `results/cmf/subjects/`, `results/cmf/group/cmfGroup.mat`,
 `cmfSummary.csv`; `plotCMFGroup(group)` → `results/cmf/group/cmf_*.png`.
 Aim 4 not started. README describes the pipeline for people.
@@ -560,16 +561,68 @@ Group results (n = 42, last run 2026-12-22):
   the vertical meridians (5th percentile of |angle| ~20°), and cleaning
   does not change that; (3) the mean-distance wedge width is sensitive
   to stray isoline crossings.
+- **Cleaning: MATLAB port vs neuropythy end to end (2026-12-24).** The
+  full neuropythy `clean_retinotopy` run on TOME_3001 lh finished. Same
+  potential, but scipy's optimiser goes further: final potential 0.0413
+  (Python) vs 0.0440 (MATLAB). Python moves points more (median change
+  in angle from the measured map 3.5° vs 2.3°). MATLAB vs Python cleaned
+  maps differ by median 1.45° in angle (90th pct 6.7°) and 0.16° in
+  eccentricity; V1 area 4–8° is 710 vs 829 mm² (1–2°: 126 vs 112; 2–4°:
+  320 vs 341). So the port's potential is exact but its optimisation
+  stops short of neuropythy's; matching it needs more or different
+  iterations (not done). Scripts: scratchpad `clean/np_full.py`,
+  `clean/cmp.m` (scratchpad may be cleared).
+- **Data-driven V1/V2 borders (2026-12-23, `estimateV1Border`).** The
+  user chose data-driven borders over a drawing tool, and asked how much
+  the Bayesian-inferred borders (data + anatomical prior) disagree with
+  empirical ones. Method: sign of each face's signed visual-field area
+  (empirical x, y; R² ≥ 0.1, weighted by the face's smallest R²),
+  smoothed along the mesh by normalised neighbour averaging (FWHM 5 mm);
+  within inferred V1 ∪ V2 at ≤ 10°, V1 = negative field sign, only
+  within 5 mm (mesh distance) of the inferred border; largest piece
+  overlapping inferred V1 kept, holes filled. Flat maps (sphere.reg,
+  azimuthal projection) in `results/cmf/borders/`. Results, 84
+  hemispheres, 1–8° by inferred eccentricity:
+  - V1 area per hemisphere 1261 (inferred) vs 1260 mm² (field sign),
+    median change −1.6%, median |change| 4.0%, range −12.6 to +14.8%.
+    Dice median 0.95 (IQR 0.93–0.96, min 0.84). Subject V1 area (both
+    hemispheres) r = 0.97 between the two; SD across subjects 381 vs
+    392 mm², SD of the difference 98 mm².
+  - Border displacement (inferred border vertex → field-sign border):
+    no systematic shift (median 0 in every band, except ventral 1–2°
+    +0.6 mm, V1 larger). Median |shift| 0–0.9 mm (edge length
+    0.88 mm, so mostly within one edge); 90th percentile 2–3.4 mm;
+    12–24% of border vertices move > 2 mm, most in the dorsal border.
+    Per-hemisphere mean shifts mostly within ±2 mm, a tail to +6 mm
+    dorsally (TOME_3023 lh dorsal +11.6 mm: field-sign V1 grew to the
+    cap and beyond).
+  - Without the 5 mm cap: median |area change| 4.8%, range −37.5 to
+    +12.5%, Dice min 0.72. The big losses (TOME_3040 lh −37.5%,
+    TOME_3036 lh −25%, TOME_3039 rh −14%) come from noisy patches of
+    positive field sign deep inside V1, where the polar angle is flat;
+    they cut V1 in two and are not real borders. Hence the cap.
+    Smoothing FWHM 3/5/8 mm changes little (median |area change|
+    4.2/4.8/4.6%, Dice 0.93/0.94/0.94, uncapped).
+  - The field-sign border carries its own noise (no split-half data to
+    measure it), so these numbers bound the disagreement rather than
+    measure the inferred border's error.
+  - Wedge asymmetries with field-sign borders barely change (median,
+    positive of 42): empirical ±15° HVA +31% (35), VMA −0.5%; ±25° HVA
+    +32% (42), VMA +5.5%; inferred ±25° HVA +18%, VMA +1.6%; cleaned
+    still strongly negative. The border is not why the asymmetries are
+    weak; the compression of V1 polar angles away from the vertical
+    meridians is the likelier cause.
 - Not implemented from the tutorial: the triangle and ellipse methods
   (they use the cleaned maps, which now exist; the tutorial calls them
   noisy).
 
 ## Open questions for the user
 
-- Aim 3: cleaning is done (MATLAB port) and does not rescue the wedge
-  asymmetries. Options: a sturdier wedge width (median distance, or a
-  wedge defined by distance alone), hand-drawn V1/V2 borders, or settle
-  on eccentricity CMF for aim 4.
+- Aim 3: neither cleaning nor data-driven V1/V2 borders rescue the
+  wedge asymmetries. Remaining options: a sturdier wedge width (median
+  distance, or a wedge defined by distance alone), hand-drawn borders
+  (a drawing tool was offered), or settle on eccentricity CMF for
+  aim 4.
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).

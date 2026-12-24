@@ -14,8 +14,12 @@ function out = cmfMeridianWedges(subj, options)
 %   1. Reference lines on the midgray surface: the dorsal V1/V2 border
 %      (lower vertical meridian, LVM), the ventral V1/V2 border (upper
 %      vertical meridian, UVM), and the line inside V1 where the inferred
-%      polar angle crosses the horizontal meridian (HM). Borders come
-%      from the Bayesian-inferred visual-area labels and polar angle.
+%      polar angle crosses the horizontal meridian (HM). The V1/V2
+%      borders come from the Bayesian-inferred visual-area labels
+%      (borders="inferred") or from the empirical field sign
+%      (borders="fieldsign"; needs addV1Borders); the HM line, and the
+%      split of the border into dorsal and ventral parts, always come
+%      from the inferred polar angle.
 %   2. The cortical distance of every V1 vertex from each line, by
 %      shortest paths along mesh edges (Dijkstra on edge lengths).
 %   3. For each eccentricity stripe, the edges of the mesh whose two
@@ -62,6 +66,8 @@ function out = cmfMeridianWedges(subj, options)
 %                           empirical pRFs. Default 0.1.
 %   minEdges              - Scalar. Fewest straddling edges for a stripe's
 %                           own half-width. Default 3.
+%   borders               - "inferred" (default) or "fieldsign": source
+%                           of the V1 label and V1/V2 borders.
 %   visualArea            - Scalar label of the area (default 1, V1). The
 %                           vertical-meridian borders are those with the
 %                           next area out (V1/V2); only V1 is supported.
@@ -73,7 +79,7 @@ function out = cmfMeridianWedges(subj, options)
 %                           halfWidth (mm, mean over hemispheres), and
 %                           nFilled (1x2, stripes filled per hemisphere);
 %                           plus
-%                           eccEdges, wedgeWidth, mapSource.
+%                           eccEdges, wedgeWidth, mapSource, borders.
 %
 % Examples:
 %{
@@ -92,6 +98,8 @@ arguments
         ["empirical", "inferred", "cleaned"])} = "empirical"
     options.r2Min (1,1) double = 0.1
     options.minEdges (1,1) double {mustBePositive} = 3
+    options.borders (1,1) string {mustBeMember(options.borders, ...
+        ["inferred", "fieldsign"])} = "inferred"
     options.visualArea (1,1) double {mustBeMember(options.visualArea, 1)} = 1
 end
 
@@ -111,7 +119,11 @@ end
 for k = 1:numel(subj.hemi)
     h = subj.hemi(k);
     inf = h.inferred;
-    va = inf.varea;
+    if options.borders == "fieldsign"
+        va = h.border.varea;
+    else
+        va = inf.varea;
+    end
     infFold = abs(inf.angle);
 
     % Retinotopy used for stripes and wedge edges
@@ -213,6 +225,7 @@ end
 out.eccEdges = eccEdges;
 out.wedgeWidth = w;
 out.mapSource = options.mapSource;
+out.borders = options.borders;
 
 end
 

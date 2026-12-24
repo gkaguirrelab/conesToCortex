@@ -81,6 +81,7 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   cmf/subjects/         cortical magnification per subject
   cmf/group/            group CMF tables and comparison figures
   cmf/cleaned/          cleaned pRF maps per subject (cache)
+  cmf/borders/          flat maps of inferred vs field-sign V1/V2 borders
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -186,6 +187,14 @@ Methods (`computeSubjectCMF`):
   cortical distance from the V1/V2 border or the horizontal-meridian line
   (tutorial section "Distance-based wedge ROIs"). These give the
   horizontal–vertical (HVA) and vertical-meridian (VMA) asymmetries.
+  They are computed twice: with the inferred V1/V2 borders and with
+  data-driven ones.
+- **Data-driven V1/V2 borders** (`estimateV1Border`, via
+  `addV1Borders`): the border is put where the empirical map's
+  visual-field sign reverses (V1 is a mirror-image map, V2 is not),
+  smoothed along the surface (FWHM 5 mm) and allowed to move at most
+  5 mm from the inferred border. `plotV1Border` draws flat maps of both
+  borders for each subject (`results/cmf/borders/<subject>.png`).
 - **Surface area** of each area within 7°.
 
 `runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`

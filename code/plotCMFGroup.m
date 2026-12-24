@@ -26,7 +26,12 @@ function plotCMFGroup(group, options)
 %       eccentricity dependence by polar-angle band.
 %   cmf_asymmetry.png
 %       V1 wedge asymmetries (HVA, VMA) per subject for each wedge width
-%       and map source, against published group values.
+%       and map source, against published group values; top row with the
+%       inferred V1/V2 borders, bottom row with the field-sign borders.
+%   cmf_borders.png
+%       Disagreement between the inferred and field-sign V1/V2 borders
+%       (estimateV1Border): V1 surface area by each, border displacement
+%       by eccentricity band, and the Dice overlap.
 %   cmf_fitParameters.png
 %       Fitted (A/(e+e2))^2 parameters per subject and area.
 %
@@ -214,8 +219,11 @@ savePng(fig, fullfile(folder, "cmf_surfaceArea.png"));
 
 % ---------- asymmetry ----------
 widths = R{1}.options.wedgeWidths;
-fig = figure('Visible', 'off', 'Position', [0 0 1500 520]);
-tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
+fig = figure('Visible', 'off', 'Position', [0 0 1500 1000]);
+tl = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
+wf = ["wedges", "wedgesFS"];
+wfName = ["inferred V1/V2 borders", "field-sign V1/V2 borders"];
+for ib = 1:2
 for idx = ["HVA", "VMA"]
     ax = nexttile(tl);
     hold(ax, 'on');
@@ -224,7 +232,7 @@ for idx = ["HVA", "VMA"]
     for source = srcs
         for iw = 1:numel(widths)
             x = x + 1;
-            v = cellfun(@(r) r.(source).wedges(iw).(idx), R);
+            v = cellfun(@(r) r.(source).(wf(ib))(iw).(idx), R);
             swarmchart(ax, x*ones(n,1), v, 14, srcCol.(source), 'filled', ...
                 'XJitterWidth', 0.4, 'MarkerFaceAlpha', 0.6);
             plot(ax, x + [-0.3 0.3], median(v, 'omitnan')*[1 1], 'k-', ...
@@ -245,12 +253,85 @@ for idx = ["HVA", "VMA"]
     xticks(ax, 1:x);
     xticklabels(ax, labels);
     ylabel(ax, [char(idx) ' (%)']);
-    title(ax, sprintf('V1 %s (wedges 1-8 deg; bar = median)', idx));
+    title(ax, sprintf('V1 %s, %s (1-8 deg; bar = median)', idx, ...
+        wfName(ib)));
     grid(ax, 'on');
+end
 end
 title(tl, {'V1 polar-angle asymmetry: distance-based meridian wedges', ...
     'HVA = 100(HM - VM)/mean, VMA = 100(LVM - UVM)/mean'});
 savePng(fig, fullfile(folder, "cmf_asymmetry.png"));
+
+% ---------- V1/V2 borders: inferred vs field sign ----------
+fig = figure('Visible', 'off', 'Position', [0 0 1500 450]);
+tl = tiledlayout(fig, 1, 3, 'TileSpacing', 'compact');
+hc = [0.2 0.4 0.8; 0.85 0.4 0.1];
+ax = nexttile(tl);
+hold(ax, 'on');
+for k = 1:2
+    ai = cellfun(@(r) r.borders(k).area.inferredV1, R);
+    af = cellfun(@(r) r.borders(k).area.empiricalV1, R);
+    scatter(ax, ai, af, 25, hc(k,:), 'filled', 'MarkerFaceAlpha', 0.7);
+end
+lim = [min(ax.XLim(1), ax.YLim(1)), max(ax.XLim(2), ax.YLim(2))];
+plot(ax, lim, lim, 'k:');
+axis(ax, 'equal');
+xlim(ax, lim);
+ylim(ax, lim);
+xlabel(ax, 'V1 1-8 deg, inferred borders (mm²)');
+ylabel(ax, 'V1 1-8 deg, field-sign borders (mm²)');
+legend(ax, {'lh', 'rh'}, 'Location', 'northwest');
+title(ax, 'V1 surface area per hemisphere');
+grid(ax, 'on');
+
+ax = nexttile(tl);
+hold(ax, 'on');
+bands = [1 2; 2 4; 4 8];
+parts = ["dorsal", "ventral"];
+pc = [0.8 0.3 0.2; 0.2 0.4 0.8];
+labels = {};
+x = 0;
+for b = 1:3
+    for p = 1:2
+        x = x + 1;
+        v = nan(n, 2);
+        for i = 1:n
+            for k = 1:2
+                D = R{i}.borders(k).displacement;
+                e = D.(parts(p) + "Ecc");
+                s = e >= bands(b,1) & e < bands(b,2);
+                v(i, k) = mean(D.(parts(p))(s));
+            end
+        end
+        v = v(:);
+        swarmchart(ax, x*ones(size(v)), v, 12, pc(p,:), 'filled', ...
+            'XJitterWidth', 0.5, 'MarkerFaceAlpha', 0.6);
+        plot(ax, x + [-0.3 0.3], median(v, 'omitnan')*[1 1], 'k-', ...
+            'LineWidth', 2.5);
+        labels{end+1} = sprintf('%s %g-%g°', parts(p), bands(b,:)); %#ok<AGROW>
+    end
+end
+yline(ax, 0, ':');
+xticks(ax, 1:x);
+xticklabels(ax, labels);
+ylabel(ax, 'mean signed shift per hemisphere (mm)');
+title(ax, {'Field-sign border relative to inferred', ...
+    '(+ = V1 larger; cap ±' + string(R{1}.borders(1).maxShift) + ' mm)'});
+grid(ax, 'on');
+
+ax = nexttile(tl);
+dc = cellfun(@(r) [r.borders.area], R, 'UniformOutput', false);
+dc = cellfun(@(a) [a.dice], dc, 'UniformOutput', false);
+dc = [dc{:}];
+histogram(ax, dc, 0.7:0.01:1, 'FaceColor', [0.4 0.4 0.4]);
+xlabel(ax, 'Dice overlap of the two V1s (1-8 deg)');
+ylabel(ax, 'hemispheres');
+title(ax, sprintf('V1 overlap (median %.2f)', median(dc)));
+grid(ax, 'on');
+title(tl, sprintf(['V1/V2 border: Bayesian-inferred (data + anatomical ' ...
+    'prior) vs empirical field sign (FWHM %g mm), n = %d'], ...
+    R{1}.borders(1).fwhm, n));
+savePng(fig, fullfile(folder, "cmf_borders.png"));
 
 % ---------- fit parameters ----------
 fig = figure('Visible', 'off', 'Position', [0 0 1100 450]);

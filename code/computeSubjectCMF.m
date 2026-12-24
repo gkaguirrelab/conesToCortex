@@ -29,7 +29,10 @@ function res = computeSubjectCMF(subject, options)
 %               Benson et al. 2022 and Himmelberg et al. 2023 (0-7 deg).
 %   For V1 also:
 %     wedges    distance-based meridian wedges (cmfMeridianWedges) at the
-%               widths in wedgeWidths, with HVA and VMA:
+%               widths in wedgeWidths, with the inferred V1/V2 borders;
+%     wedgesFS  the same with data-driven (field-sign) V1/V2 borders
+%               (estimateV1Border, via addV1Borders);
+%               both with HVA and VMA:
 %                 HVA = 100*(HM - (UVM+LVM)) / mean(HM, UVM+LVM)
 %                 VMA = 100*(LVM - UVM) / mean(LVM, UVM)
 %               (HM wedges, ±w about the left and right horizontal
@@ -60,18 +63,24 @@ function res = computeSubjectCMF(subject, options)
 %   sectorEccEdges        - Default [1 2 4 8].
 %   sectorAngleEdges      - Default 0:15:180.
 %   wedgeWidths           - Default [15 25].
+%   borderFwhm            - Field-sign smoothing for the data-driven
+%                           borders (mm). Default 5.
 %   sources               - Map sources. Default ["empirical" "inferred"
 %                           "cleaned"].
 %   save                  - Logical. Save <subject>.mat in
-%                           cmfResultsDir("subjects"). Default false.
+%                           cmfResultsDir("subjects"), and the border
+%                           flat maps (plotV1Border) as <subject>.png in
+%                           cmfResultsDir("borders"). Default false.
 %
 % Outputs:
 %   res                   - Struct: subject, options, areaNames, and
 %                           res.(source) for each source, each with
 %                           ring, fit, sectors,
-%                           fractionDropped (per area), wedges (V1);
-%                           and surfaceArea7, surfaceArea8 (1 x nAreas,
-%                           both hemispheres, mm²).
+%                           fractionDropped (per area), wedges and
+%                           wedgesFS (V1); surfaceArea7, surfaceArea8
+%                           (1 x nAreas, both hemispheres, mm²); and
+%                           borders (1x2, per hemisphere: the summary,
+%                           area and displacement of estimateV1Border).
 %
 % Examples:
 %{
@@ -91,6 +100,7 @@ arguments
     options.sectorEccEdges (1,:) double = [1 2 4 8]
     options.sectorAngleEdges (1,:) double = 0:15:180
     options.wedgeWidths (1,:) double = [15 25]
+    options.borderFwhm (1,1) double = 5
     options.sources (1,:) string {mustBeMember(options.sources, ...
         ["empirical", "inferred", "cleaned"])} = ["empirical", "inferred", "cleaned"]
     options.save (1,1) logical = false
@@ -104,6 +114,7 @@ subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
 if any(options.sources == "cleaned")
     subj = addCleanedRetinotopy(subj);
 end
+subj = addV1Borders(subj, fwhm=options.borderFwhm, r2Min=options.r2Min);
 res.subject = subject;
 res.options = options;
 res.areaNames = names;
@@ -121,6 +132,12 @@ end
 res.surfaceArea7 = sum(sa7, 1);
 res.surfaceArea8 = sum(sa8, 1);
 res.surfaceArea7ByHemi = sa7;
+for k = 1:2
+    b = subj.hemi(k).border;
+    res.borders(k) = struct('summary', b.summary, 'area', b.area, ...
+        'displacement', b.displacement, 'fwhm', b.fwhm, ...
+        'maxShift', b.maxShift, 'fractionAtCap', b.fractionAtCap);
+end
 
 for source = options.sources
     r = struct();
@@ -153,15 +170,22 @@ for source = options.sources
     end
 
     if any(options.visualAreas == 1)
-        for iw = 1:numel(options.wedgeWidths)
-            w = cmfMeridianWedges(subj, mapSource=source, ...
-                r2Min=options.r2Min, wedgeWidth=options.wedgeWidths(iw));
-            HM = sum(w.HM.surfaceArea);
-            UVM = sum(w.UVM.surfaceArea);
-            LVM = sum(w.LVM.surfaceArea);
-            w.HVA = 100 * (HM - (UVM + LVM)) / mean([HM, UVM + LVM]);
-            w.VMA = 100 * (LVM - UVM) / mean([LVM, UVM]);
-            r.wedges(iw) = w;
+        for bs = ["inferred", "fieldsign"]
+            for iw = 1:numel(options.wedgeWidths)
+                w = cmfMeridianWedges(subj, mapSource=source, ...
+                    r2Min=options.r2Min, wedgeWidth=options.wedgeWidths(iw), ...
+                    borders=bs);
+                HM = sum(w.HM.surfaceArea);
+                UVM = sum(w.UVM.surfaceArea);
+                LVM = sum(w.LVM.surfaceArea);
+                w.HVA = 100 * (HM - (UVM + LVM)) / mean([HM, UVM + LVM]);
+                w.VMA = 100 * (LVM - UVM) / mean([LVM, UVM]);
+                if bs == "inferred"
+                    r.wedges(iw) = w;
+                else
+                    r.wedgesFS(iw) = w;
+                end
+            end
         end
     end
     res.(source) = r;
@@ -171,6 +195,11 @@ if options.save
     folder = cmfResultsDir("subjects");
     if ~isfolder(folder), mkdir(folder); end
     save(fullfile(folder, subject + ".mat"), 'res');
+    folder = cmfResultsDir("borders");
+    if ~isfolder(folder), mkdir(folder); end
+    fig = plotV1Border(subj, [subj.hemi.border], dataRoot=options.dataRoot, ...
+        saveFile=fullfile(folder, subject + ".png"), visible=false);
+    close(fig);
 end
 
 end
