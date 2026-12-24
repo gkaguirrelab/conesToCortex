@@ -12,8 +12,8 @@ function fig = plotV1Border(subj, borders, options)
 %   the inferred (Bayesian) V1/V2 border and white dots the data-driven
 %   border; magenta dots the hand-drawn border where the subject has one
 %   (NYU dataset); grey dots mark the inferred 1 and 8 deg
-%   iso-eccentricity lines inside V1. The sphere.reg surface is read from
-%   subj.surfDir when present.
+%   iso-eccentricity lines inside V1. The sphere is hemi.sphere when
+%   present (32k data), else sphere.reg read from subj.surfDir.
 %
 %   The flat map is an azimuthal equidistant projection of the
 %   FreeSurfer sphere.reg surface about the centre of inferred V1,
@@ -79,7 +79,11 @@ for k = 1:2
         surfDir = fullfile(options.dataRoot, 'retinotopicMaps', ...
             subj.subject, 'surf');
     end
-    sph = readFsSurface(fullfile(surfDir, [h.name '.sphere.reg']));
+    if isfield(h, 'sphere')
+        sph = h.sphere;
+    else
+        sph = readFsSurface(fullfile(surfDir, [h.name '.sphere.reg']));
+    end
     [X, Y] = flatten(sph, inf);
 
     show = ismember(inf.varea, [1 2 3]) & inf.eccen <= 13;

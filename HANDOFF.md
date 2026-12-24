@@ -746,10 +746,54 @@ Consequences:
   itself does not prevent them. Smoothing NYU maps raised HVA. So
   neither explains the weak TOME HVA alone; the automatic borders are
   the main identified cause, with a residual data difference.
-- Possible next step: refit is out of scope; but the wedge analysis
-  could be run on the 32k CIFTI maps directly (`*_maps_cifti.zip` from
-  the forwardmodel analysis) on the subject's 32k midthickness, as
-  Benson 2021 did, avoiding the interpolated native vertices.
+- The wedge analysis was rerun on the 32k maps themselves; see next
+  section.
+
+## TOME wedges on the 32k fs_LR mesh (2026-12-24)
+
+- Data (downloaded from Flywheel at the user's request into each
+  `retinotopicMaps/<s>/`): `<s>_maps_cifti.zip` (forwardmodel pRF maps:
+  cartX, cartY, eccen, sigma, R2 as dscalar CIFTI) and `surf32k/` (the
+  hcp-struct T1w 32k_fs_LR white, pial, midthickness, inflated,
+  very_inflated, atlasroi and the MNI sphere, both hemispheres). IDs in
+  `retinotopicMaps/flywheel_32k_manifest.json`.
+- Code: `readCifti`, `readGifti` (no toolbox needed),
+  `loadTOME32kSubject` (dataset "tome32k"; midgray = mean of white and
+  pial; inferred maps from bayesprf's `*_cifti_maps.zip`),
+  `computeSubjectCMF(..., dataset="tome32k")`, and a TOME32k block in
+  `runAsymmetryComparison(datasets=...)` (other datasets' rows are kept
+  from the saved results).
+- Conventions: cartX + right, cartY + up, so angle = atan2d(cartX,
+  cartY) (neuropythy). The CIFTI empirical `angle` map uses another
+  convention and is not used. The inferred CIFTI angle is unsigned;
+  negated for rh. Empirical values exist only inside the forwardmodel
+  mask (about 4,000 of 32,492 vertices per hemisphere).
+- 32k mesh: 2.4 mm mean edge (native 0.88); V1 has about 220 vertices
+  per hemisphere at 1–8° with R² ≥ 0.1 (native about 1,680). V1 area at
+  1–7° is 4.6% smaller than native (median ratio 0.954).
+- Map features are otherwise unchanged (fraction within 15° of UVM
+  0.040, LVM 0.067; angle gradient 2.61 deg/mm; median R² 0.74).
+- Matched wedges, median HVA / VMA (% , 1–7°):
+
+  | | ±10° | ±20° | ±30° |
+  |---|---|---|---|
+  | HCP 7T, drawn | 73 / 104 | 57 / 47 | 47 / 22 |
+  | TOME native, inferred | 22 / −12 | 23 / −18 | 21 / −16 |
+  | TOME 32k, inferred | 37 / −22 | 43 / −28 | 40 / −14 |
+  | TOME 32k, field-sign | 36 / −51 | 37 / −37 | 34 / −23 |
+
+- So the 32k mesh raises TOME HVA from about 22% to about 40% (39/42
+  positive at ±20°), most of the way to NYU with automatic borders
+  (33–51%) but still below hand-drawn HCP/NYU (57–85%). The rise comes
+  mostly from smaller vertical-meridian wedges (±20°: UVM 197, LVM 135
+  mm², native 228, 215); HM falls less (530 vs 615).
+- VMA gets more negative on 32k (LVM wedges shrink most). With ~2.4 mm
+  edges a ±10° wedge is about one vertex wide, so these are coarse;
+  the VMA failure of the wedge method on NYU (above) applies here too.
+- Interpretation: interpolating the 32k fits onto the native mesh
+  widened the vertical-meridian wedges (native vertices near the
+  border are blends that rarely reach the meridian), which explains
+  part of the weak native HVA. The rest is the automatic borders.
 
 ## Open questions for the user
 
@@ -843,7 +887,10 @@ MRI session log; sheets Data, Withdrawal, Data (2)).
   structZip and nativeMgzMaps analyses; IDs per subject are in
   `retinotopicMaps/flywheel_inputs_manifest.json`. Group IDs, not labels, work in paths: use `tome`, not
   `Connectome`.
-- Not yet inspected: the contents of `*_cmfResults.mat` and the zips.
+- Not yet inspected: the contents of `*_cmfResults.mat`.
+- Added 2026-12-24 (user's request): `<s>_maps_cifti.zip` and
+  `surf32k/` for all 42 subjects (see "TOME wedges on the 32k fs_LR
+  mesh").
 
 ## Upstream data problems
 

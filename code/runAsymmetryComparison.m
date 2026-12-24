@@ -12,6 +12,9 @@ function C = runAsymmetryComparison(options)
 %
 %     TOME  this study (loadRetinoSubject), 3T, bars, 10.4 deg aperture;
 %           wedges from the inferred and the field-sign V1/V2 borders.
+%     TOME32k  the same subjects on the 32k fs_LR mesh where the pRFs
+%           were fitted (loadTOME32kSubject), as Benson et al. 2021 did
+%           for HCP; inferred and field-sign borders.
 %     NYU   NYU Retinotopy Dataset (loadNYUSubject; Himmelberg et al.
 %           2021), 3T, bars, 12.4 deg; wedges from the inferred,
 %           field-sign and hand-drawn borders; and, with hand-drawn and
@@ -38,6 +41,9 @@ function C = runAsymmetryComparison(options)
 %   none
 %
 % Optional key/value pairs:
+%   datasets              - Which to run, from "TOME", "TOME32k", "NYU",
+%                           "HCP". Default all. With save, rows of the
+%                           others are kept from the existing results.
 %   widths                - Wedge half-widths (deg). Default [10 20 30].
 %   nyuSmoothing          - FWHM values (mm) for the smoothing test.
 %                           Default [2 4 6] (0, no smoothing, is always
@@ -62,6 +68,8 @@ function C = runAsymmetryComparison(options)
 %}
 
 arguments
+    options.datasets (1,:) string {mustBeMember(options.datasets, ...
+        ["TOME", "TOME32k", "NYU", "HCP"])} = ["TOME", "TOME32k", "NYU", "HCP"]
     options.widths (1,:) double = [10 20 30]
     options.nyuSmoothing (1,:) double {mustBePositive} = [2 4 6]
     options.hcpTable {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
@@ -74,20 +82,29 @@ eccEdges = 1:7;
 rows = {};
 feats = {};
 
-% TOME
-for s = listRetinoSubjects()'
-    fprintf('TOME %s\n', s);
-    subj = addV1Borders(loadRetinoSubject(s));
-    f = retinoMapFeatures(subj);
-    f.dataset = repmat("TOME", height(f), 1);
-    feats{end+1} = f; %#ok<AGROW>
-    for b = ["inferred", "fieldsign"]
-        rows{end+1} = wedgeRows(subj, "TOME", b, 0, options.widths, eccEdges); %#ok<AGROW>
+% TOME, on the native and the 32k meshes
+for ds = intersect(["TOME", "TOME32k"], options.datasets, 'stable')
+    for s = listRetinoSubjects()'
+        fprintf('%s %s\n', ds, s);
+        if ds == "TOME"
+            subj = loadRetinoSubject(s);
+        else
+            subj = loadTOME32kSubject(s);
+        end
+        subj = addV1Borders(subj);
+        f = retinoMapFeatures(subj);
+        f.dataset = repmat(ds, height(f), 1);
+        feats{end+1} = f; %#ok<AGROW>
+        for b = ["inferred", "fieldsign"]
+            rows{end+1} = wedgeRows(subj, ds, b, 0, options.widths, eccEdges); %#ok<AGROW>
+        end
     end
 end
 
 % NYU
-for s = listNYUSubjects()'
+nyuSubjects = strings(0, 1);
+if ismember("NYU", options.datasets), nyuSubjects = listNYUSubjects(); end
+for s = nyuSubjects'
     fprintf('NYU %s\n', s);
     subj = addV1Borders(loadNYUSubject(s));
     f = retinoMapFeatures(subj);
@@ -111,7 +128,9 @@ for s = listNYUSubjects()'
 end
 
 % HCP (Benson et al. 2021)
-rows{end+1} = hcpRows(options.hcpTable, options.widths, eccEdges);
+if ismember("HCP", options.datasets)
+    rows{end+1} = hcpRows(options.hcpTable, options.widths, eccEdges);
+end
 
 C.wedges = vertcat(rows{:});
 C.features = vertcat(feats{:});
@@ -121,6 +140,17 @@ C.eccEdges = eccEdges;
 if options.save
     folder = cmfResultsDir("comparison");
     if ~isfolder(folder), mkdir(folder); end
+    old = fullfile(folder, 'asymmetryComparison.mat');
+    if isfile(old)
+        % Keep the datasets not rerun this time
+        P = load(old, 'C');
+        keepW = ~ismember(P.C.wedges.dataset, C.wedges.dataset);
+        keepF = ~ismember(P.C.features.dataset, C.features.dataset) & ...
+            ~(startsWith(P.C.features.dataset, "NYU") & ...
+            ismember("NYU", options.datasets));
+        C.wedges = [P.C.wedges(keepW, :); C.wedges];
+        C.features = [P.C.features(keepF, :); C.features];
+    end
     save(fullfile(folder, 'asymmetryComparison.mat'), 'C');
     writetable(C.wedges, fullfile(folder, 'asymmetryComparison.csv'));
     writetable(C.features, fullfile(folder, 'mapFeatures.csv'));

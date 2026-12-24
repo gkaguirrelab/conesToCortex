@@ -20,14 +20,15 @@ function folder = cmfResultsDir(part, dataset)
 %                             (runAsymmetryComparison)
 %
 %   Results for the NYU Retinotopy Dataset (loadNYUSubject) go in the
-%   same parts under results/cmf/nyu/.
+%   same parts under results/cmf/nyu/, and for the TOME maps on the 32k
+%   mesh (loadTOME32kSubject) under results/cmf/tome32k/.
 %
 %   The folder is not created here; functions that write create it.
 %
 % Inputs:
 %   part                  - String. "subjects", "group", "cleaned", "borders" or
 %                           "comparison".
-%   dataset               - String. "tome" (default) or "nyu".
+%   dataset               - String. "tome" (default), "nyu" or "tome32k".
 %
 % Outputs:
 %   folder                - Char. Absolute path of the folder.
@@ -39,12 +40,12 @@ function folder = cmfResultsDir(part, dataset)
 
 arguments
     part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned", "borders", "comparison"])}
-    dataset (1,1) string {mustBeMember(dataset, ["tome", "nyu"])} = "tome"
+    dataset (1,1) string {mustBeMember(dataset, ["tome", "nyu", "tome32k"])} = "tome"
 end
 
 root = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'results', 'cmf');
-if dataset == "nyu"
-    root = fullfile(root, 'nyu');
+if dataset ~= "tome"
+    root = fullfile(root, char(dataset));
 end
 folder = fullfile(root, char(part));
 

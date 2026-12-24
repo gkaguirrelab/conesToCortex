@@ -25,8 +25,9 @@ function group = runCMFAllSubjects(options)
 %   none
 %
 % Optional key/value pairs:
-%   dataset               - "tome" (default) or "nyu" (NYU Retinotopy
-%                           Dataset; results in cmfResultsDir(.., "nyu")).
+%   dataset               - "tome" (default), "nyu" (NYU Retinotopy
+%                           Dataset) or "tome32k" (TOME maps on the 32k
+%                           mesh); results in cmfResultsDir(.., dataset).
 %   subjects              - String vector. Default listRetinoSubjects()
 %                           or listNYUSubjects().
 %   dataRoot              - Data folder. Default from the dataset.
@@ -42,7 +43,7 @@ function group = runCMFAllSubjects(options)
 %}
 
 arguments
-    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu"])} = "tome"
+    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu", "tome32k"])} = "tome"
     options.subjects (:,1) string = strings(0, 1)
     options.dataRoot {mustBeTextScalar} = ""
 end
@@ -51,6 +52,11 @@ subjects = options.subjects;
 if isempty(subjects)
     if options.dataset == "nyu"
         subjects = listNYUSubjects();
+    elseif options.dataset == "tome32k"
+        subjects = listRetinoSubjects();
+        has = arrayfun(@(s) isfile(fullfile(c2cxDataRoot, 'retinotopicMaps', ...
+            s, s + "_maps_cifti.zip")), subjects);
+        subjects = subjects(has);
     else
         subjects = listRetinoSubjects();
     end

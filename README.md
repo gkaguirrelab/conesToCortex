@@ -58,6 +58,8 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   `*_inferred_surface.zip`, `*_inferred_volume.zip` and lh/rh PNGs of
   angle, eccentricity, sigma, visual area and CMF.
   `flywheel_bayesprf_manifest.json` records the session and analysis IDs.
+  Each folder also has the 32k fs_LR pRF fits (`*_maps_cifti.zip`) and
+  32k surfaces (`surf32k/`), read by `loadTOME32kSubject`.
   Each subject folder also holds the gear's two inputs, downloaded
   separately: `surf/` ({lh,rh}.{white,pial,inflated,sphere.reg,curv,
   sulc} from the subject's hcp-struct analysis) and `empiricalPRF/`
@@ -210,6 +212,9 @@ NYU and Benson et al. 2021's HCP 7T wedge areas with matched wedge
 widths (±10/20/30°, 1–7°), border sources (inferred, field-sign,
 hand-drawn) and NYU maps smoothed on the surface
 (`smoothEmpiricalMap`); `retinoMapFeatures` summarises map properties.
+TOME is also run on the 32k fs_LR mesh where its pRFs were fitted
+(`loadTOME32kSubject`, dataset "tome32k"), which raises its HVA from
+about 22% to about 40%.
 Results in `results/cmf/comparison/`; findings in HANDOFF.
 
 `runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`

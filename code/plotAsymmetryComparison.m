@@ -48,6 +48,8 @@ conds = {
     "NYU",  "fieldsign", 0, [0.85 0.2 0.6],   ':',  'NYU, field-sign borders'
     "TOME", "inferred",  0, [0.15 0.45 0.85], '--', 'TOME 3T, inferred borders'
     "TOME", "fieldsign", 0, [0.15 0.45 0.85], ':',  'TOME, field-sign borders'
+    "TOME32k", "inferred",  0, [0.1 0.65 0.6], '--', 'TOME 32k mesh, inferred borders'
+    "TOME32k", "fieldsign", 0, [0.1 0.65 0.6], ':',  'TOME 32k mesh, field-sign borders'
     };
 sm = unique(W.smoothing(W.smoothing > 0))';
 smCol = [0.95 0.6 0.75; 0.9 0.45 0.65; 0.75 0.3 0.55];
@@ -96,7 +98,7 @@ close(fig);
 ws = unique(W.width)';
 fig = figure('Visible', 'off', 'Position', [0 0 1400 450]);
 tl = tiledlayout(fig, 1, numel(ws), 'TileSpacing', 'compact');
-base = conds(1:6, :);
+base = conds(1:8, :);
 for iw = 1:numel(ws)
     ax = nexttile(tl);
     M = nan(size(base, 1), 3);

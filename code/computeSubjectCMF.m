@@ -47,10 +47,12 @@ function res = computeSubjectCMF(subject, options)
 %   subject               - String. TOME subject ID, e.g. "TOME_3001".
 %
 % Optional key/value pairs:
-%   dataset               - "tome" (default; loadRetinoSubject) or "nyu"
+%   dataset               - "tome" (default; loadRetinoSubject), "nyu"
 %                           (the public NYU Retinotopy Dataset;
-%                           loadNYUSubject). Results for "nyu" go in
-%                           cmfResultsDir(..., "nyu").
+%                           loadNYUSubject) or "tome32k" (TOME maps on
+%                           the 32k mesh they were fitted on;
+%                           loadTOME32kSubject). Results go in
+%                           cmfResultsDir(..., dataset).
 %   dataRoot              - Data folder. Default c2cxDataRoot() for
 %                           "tome", nyuDataRoot() for "nyu".
 %   visualAreas           - Vector of labels. Default [1 2 3 4].
@@ -100,7 +102,7 @@ function res = computeSubjectCMF(subject, options)
 
 arguments
     subject (1,1) string
-    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu"])} = "tome"
+    options.dataset (1,1) string {mustBeMember(options.dataset, ["tome", "nyu", "tome32k"])} = "tome"
     options.dataRoot {mustBeTextScalar} = ""
     options.visualAreas (1,:) double = [1 2 3 4]
     options.r2Min (1,1) double = 0.1
@@ -130,6 +132,8 @@ if strlength(options.dataRoot) == 0
 end
 if options.dataset == "nyu"
     subj = loadNYUSubject(subject, dataRoot=options.dataRoot);
+elseif options.dataset == "tome32k"
+    subj = loadTOME32kSubject(subject, dataRoot=options.dataRoot);
 else
     subj = loadRetinoSubject(subject, dataRoot=options.dataRoot);
 end
