@@ -64,6 +64,10 @@ Aims:
   Flywheel access: Python SDK in a scratch venv, key in
   `~/.config/flywheel/user.json` (see HANDOFF "Cortical retinotopic
   maps").
+- The TOME "empirical" pRF maps were fitted on 32k fs_LR CIFTI data
+  (HCP pipeline, 2 mm FWHM surface smoothing) and interpolated to the
+  native surface; bayesprf used `scale` 100, so inferred maps hug the
+  data (HANDOFF "Provenance of the TOME pRF maps").
 - Retinotopic polar angle (inferred and empirical maps) uses
   neuropythy's convention: 0° = upper vertical meridian, +90° = right
   horizontal, ±180° = lower vertical. This differs from the retinal

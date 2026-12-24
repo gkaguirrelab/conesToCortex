@@ -679,9 +679,10 @@ hemispheres; `results/cmf/comparison/asym_byWidth.png`):
   smoother than NYU's (median |Δangle| 2.65 vs 3.44 deg/mm, smoother
   than the inferred template's 2.83), agree with their inferred maps
   far more closely (median 3° vs 34°), and have higher R² (0.72 vs
-  0.61). Possible cause: TOME pRFs fitted on a coarser grid (e.g. 32k
-  CIFTI) and resampled to the native surface, or smoothed before
-  fitting; not checked (gear configs not read).
+  0.61). Cause found on Flywheel (2026-12-24; see "Provenance of the
+  TOME pRF maps" below): the pRFs were fitted on 32k CIFTI
+  grayordinates with 2 mm FWHM surface smoothing and linearly
+  interpolated to the native mesh, and bayesprf ran with scale 100.
 - Smoothing NYU maps (2/4/6 mm FWHM) moves angles away from the
   meridians (UVM fraction 3.4 → 0.2%) but *raises* HVA (hand-drawn ±20°:
   60 → 82 → 96 → 119), so smoothing does not explain TOME's low HVA.
@@ -693,6 +694,62 @@ borders, via larger vertical-meridian wedges; smoothing is ruled out as
 the cause, so the remaining candidates are TOME's pRF fitting/resampling
 pipeline, data quality per run, and the smaller stimulus (10.4° vs
 12.4°). VMA is not reproduced by our wedge code even on NYU.
+
+## Provenance of the TOME pRF maps (Flywheel, 2026-12-24)
+
+Traced for TOME_3001 through the Flywheel job records (the chain is the
+same gears for every subject; configs of other subjects not checked):
+
+- `bayesprf` 0.2.5 (analysis 5dc8786f…): inputs `TOME_3001_maps_nativeMGZ.zip`
+  from the forwardmodel analysis below and the hcp-struct zip. Config:
+  prior benson17, `scale` **100** (strength of the functional forces
+  relative to the anatomical prior; neuropythy's default is 20, so the
+  template is warped hard toward the data), weight-min 0.1,
+  max-input-eccen 8, field-sign-weight 1, radius-weight 0.25,
+  max-steps 2500, max-step-size 0.02, clean false.
+- `forwardmodel` 0.4.8 (5dbf12ea…, "prfTimeShift", 2019-11-03):
+  `dataFileType` cifti, `dataSourceType` icafix, modelClass
+  prfTimeShift (outputs include a compressive exponent `expt`, gain,
+  HRF shift), `averageAcquisitions` 1 (the 4 runs averaged before
+  fitting), modelOpts pixelsPerDegree 5.1751, screenMagnification 0.98,
+  polyDeg 5, hrfParams [0.8562 0.1350 −0.2175]; stimulus
+  `pRFStimulus_108x108x420.mat` (108 px / 5.1751 = 20.9° wide: radius
+  10.4°, consistent with the stimulus code); mask
+  `all_visual_areas_mask.nii`; TR 0.8 s.
+  The gear converts the CIFTI fits to native-surface MGZ with
+  neuropythy `hemi.interpolate(hemis['lh_LR32k'], [x, y])`
+  (`code/utilities/interpolate_cifti.py` in gkaguirrelab/forwardModelWrapper,
+  current master; 0.4.8 not checked): x and y are interpolated
+  (linear by default) from the 32k fs_LR mesh to each native vertex.
+- `hcp-icafix` 0.1.5: 4 runs (RETINO PA run1, run2, AP run3, run4),
+  FIX classifier HCP_hp2000, high-pass 2000, RegName FS.
+- `hcp-func` 0.1.4 per run: HCP minimal preprocessing v4.0-alpha
+  fMRIVolume + fMRISurface. In the gear's `run` script at tag 0.1.4
+  (github.com/flywheel-apps/hcp-func): FinalfMRIResolution 2,
+  GrayordinatesResolution 2, LowResMesh 32 (32k fs_LR, ~2 mm vertex
+  spacing), SmoothingFWHM = 2 mm; not configurable in the gear.
+
+Consequences:
+- The native-surface "empirical" maps carry no detail finer than the
+  32k mesh plus 2 mm smoothing; native vertices (0.88 mm edges) inside a
+  32k triangle are linear blends. This is why TOME maps are smoother
+  than NYU's (fitted per native vertex) and smoother than the inferred
+  template. Neighbouring native vertices are not independent samples.
+- `scale` 100 explains why the TOME inferred maps sit within ~3° of the
+  empirical maps (NYU: ~34°) and why field-sign and inferred borders
+  agree so well in TOME (Dice 0.95): TOME's "inferred" borders are
+  close to data-driven ones, not an anatomical prior. They should
+  behave like NYU's automatic (inferred/field-sign) borders, not like
+  hand-drawn ones — consistent with the comparison above.
+- Benson 2021's HCP analysis was also on 32k meshes (their inferred
+  maps are `native32k`), with strong asymmetries, so the 32k sampling by
+  itself does not prevent them. Smoothing NYU maps raised HVA. So
+  neither explains the weak TOME HVA alone; the automatic borders are
+  the main identified cause, with a residual data difference.
+- Possible next step: refit is out of scope; but the wedge analysis
+  could be run on the 32k CIFTI maps directly (`*_maps_cifti.zip` from
+  the forwardmodel analysis) on the subject's 32k midthickness, as
+  Benson 2021 did, avoiding the interpolated native vertices.
 
 ## Open questions for the user
 
