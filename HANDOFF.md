@@ -918,6 +918,15 @@ Consequences:
 
 ## Open questions for the user
 
+- 2026-12-25: the user chose to hand-draw TOME borders and fine-tune the
+  CNN on them, after a rater is trained to NYU-level accuracy. Proposed
+  (awaiting go-ahead): a MATLAB flat-map drawing tool; NYU practice set
+  with feedback and the 9 CNN-held-out NYU subjects as a blind test set;
+  scoring by V1–V3 Dice, border distance (mm) and per-subject HVA
+  agreement with NYU drawn; NYU has one label set per subject, so the
+  pass mark comes from HCP inter-rater agreement (neuropythy hcp_lines,
+  not yet downloaded) and the fnyu CNN (V1 Dice 0.94 held out).
+
 - Aim 3 (pending the user's choice, asked 2026-12-25): both CNNs now
   run on TOME (section above) and bring group HVA into the published
   range, but they agree only moderately per subject. Options: (a)
