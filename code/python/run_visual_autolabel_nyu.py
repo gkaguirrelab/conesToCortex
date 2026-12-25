@@ -15,7 +15,7 @@ Inputs:
                  loadNYUSubject reads, needs freesurfer/<s>/surf/{lh,rh}.
                  {curv,sulc,thickness,sphere,area.mid} and mri/ribbon.mgz.
     <model_dir>  models/{anat,func,fnyu}_area/ from OSF c49dv
-                 (results/external/benson2025_osf_c49dv/models).
+                 (TOME_c2cx/externalData/benson2025_osf_c49dv/models).
     <out_dir>    cmfResultsDir("cnn","nyu") = results/cmf/nyu/cnn.
 
 usage: python -I run_visual_autolabel_nyu.py <nyu_root> <model_dir> <out_dir> [sid ...]

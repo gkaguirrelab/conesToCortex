@@ -25,9 +25,9 @@ Aims:
 ## Data (read-only)
 
 - Root: `/Users/aguirre/Aguirre-Brainard Lab Dropbox/Geoffrey Aguirre/TOME_c2cx/`
-- **Never write, move or delete anything in TOME_c2cx** (one exception:
-  Flywheel downloads into `retinotopicMaps/` when the user asks; see
-  below). Results go in
+- **Never write, move or delete anything in TOME_c2cx** (two exceptions,
+  only when the user asks: Flywheel downloads into `retinotopicMaps/`,
+  and public datasets into `externalData/`; see below). Results go in
   `results/` in this repo (git-ignored).
 - `rawAdaptiveOpticsData/<subject>_<OD|OS>/` (50 subjects, 22 GB):
   - `confocal/Results_foveated/*_confocal_Fouriest_Result.mat`
@@ -76,8 +76,9 @@ Aims:
   convention above; state which one a function uses.
 
 - Public comparison data (NYU Retinotopy Dataset parts, Benson 2021 OSF
-  tables) were downloaded at the user's request into the git-ignored
-  `results/external/`; `nyuDataRoot()` points there. NYU conventions:
+  tables) were downloaded at the user's request and, also at their
+  request, moved on 2026-12-25 from `results/external/` to
+  `TOME_c2cx/externalData/`; `nyuDataRoot()` points there. NYU conventions:
   vistasoft y points down; inferred angle unsigned (see HANDOFF).
   Also there: Benson et al. 2025 CNN weights (`benson2025_osf_c49dv/`)
   and the extra NYU FreeSurfer files the CNNs need.

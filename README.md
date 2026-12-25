@@ -58,6 +58,12 @@ TOME_c2cx/rawAdaptiveOpticsData/<subject>_<OD|OS>/
   `*_inferred_surface.zip`, `*_inferred_volume.zip` and lh/rh PNGs of
   angle, eccentricity, sigma, visual area and CMF.
   `flywheel_bayesprf_manifest.json` records the session and analysis IDs.
+- Public comparison data are in `TOME_c2cx/externalData/`:
+  `nyu_ds003787/` (parts of the NYU Retinotopy Dataset, OpenNeuro
+  ds003787: pRF fits, hand-drawn V1–hV4 labels, Bayesian inferred maps,
+  FreeSurfer files; `nyuDataRoot()`), `benson2021_osf5gprz/` (Benson et
+  al. 2021 wedge tables) and `benson2025_osf_c49dv/` (Benson et al. 2025
+  CNN weights).
   Each folder also has the 32k fs_LR pRF fits (`*_maps_cifti.zip`) and
   32k surfaces (`surf32k/`), read by `loadTOME32kSubject`.
   Each subject folder also holds the gear's two inputs, downloaded
@@ -86,8 +92,6 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   cmf/borders/          flat maps of inferred vs field-sign V1/V2 borders
   cmf/nyu/              the same analyses run on the NYU Retinotopy Dataset
   cmf/comparison/       TOME vs NYU vs HCP asymmetry comparison
-  external/             public datasets (NYU ds003787 parts; Benson 2021
-                        wedge tables from OSF 5gprz)
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list

@@ -50,7 +50,8 @@ function C = runAsymmetryComparison(options)
 %                           Default [2 4 6] (0, no smoothing, is always
 %                           run).
 %   hcpTable              - Path to Benson's DROI_table.csv. Default in
-%                           results/external/benson2021_osf5gprz.
+%                           c2cxDataRoot()/externalData/
+%                           benson2021_osf5gprz.
 %   cnn                   - Logical. Default true: also use the CNN labels
 %                           of addCNNLabels as borders where their files
 %                           exist (NYU: "cnn_anat", "cnn_func",
@@ -78,9 +79,8 @@ arguments
         ["TOME", "TOME32k", "NYU", "HCP"])} = ["TOME", "TOME32k", "NYU", "HCP"]
     options.widths (1,:) double = [10 20 30]
     options.nyuSmoothing (1,:) double {mustBePositive} = [2 4 6]
-    options.hcpTable {mustBeTextScalar} = fullfile(fileparts(fileparts( ...
-        mfilename('fullpath'))), 'results', 'external', ...
-        'benson2021_osf5gprz', 'DROI_table.csv')
+    options.hcpTable {mustBeTextScalar} = fullfile(c2cxDataRoot(), ...
+        'externalData', 'benson2021_osf5gprz', 'DROI_table.csv')
     options.save (1,1) logical = true
     options.cnn (1,1) logical = true
 end

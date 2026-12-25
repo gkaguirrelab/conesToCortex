@@ -10,7 +10,8 @@ Inputs:
                  mri/ribbon.mgz, and empiricalPRF/{L,R}_<s>_{angle,eccen,
                  sigma,R2}_map.mgz (forwardmodel fits interpolated to the
                  native surface; neuropythy polar angle, 0 = UVM).
-    <model_dir>  models/{anat,func,fnyu}_area/ from OSF c49dv.
+    <model_dir>  models/{anat,func,fnyu}_area/ from OSF c49dv
+                 (TOME_c2cx/externalData/benson2025_osf_c49dv/models).
     <out_dir>    cmfResultsDir("cnn","tome") = results/cmf/cnn.
 
 usage: python -I run_visual_autolabel_tome.py <tome_root> <model_dir> <out_dir> [subject ...]

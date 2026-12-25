@@ -620,7 +620,8 @@ Group results (n = 42, last run 2026-12-22):
 
 The user asked what features of our data make the polar-angle
 asymmetries weak, using published datasets. Downloaded (user approved,
-into git-ignored `results/external/`): parts of the NYU Retinotopy
+into git-ignored `results/external/`, moved on 2026-12-25 to
+`TOME_c2cx/externalData/`): parts of the NYU Retinotopy
 Dataset (OpenNeuro ds003787, from the openneuro.org S3 bucket; 2.5 GB:
 `derivatives/prfanalyze-vista` mgz, `ROIs`, per-hemisphere
 `bayesian_inference_maps`, FreeSurfer white/pial/sphere.reg, top-level
@@ -803,13 +804,14 @@ Consequences:
   such tools to Mark Schira; no Schira CNN paper was found.
 - Code: `github.com/noahbenson/visual-autolabel` (commit d89fa8e),
   cloned to the scratchpad; weights from OSF c49dv in
-  `results/external/benson2025_osf_c49dv/models/{anat,func,fnyu}_area`
+  `TOME_c2cx/externalData/benson2025_osf_c49dv/models/{anat,func,fnyu}_area`
   (md5 checked). Runner: `code/python/run_visual_autolabel_nyu.py`
   (the project's only Python; environment in its header). It writes
   `results/cmf/nyu/cnn/<s>/{lh,rh}.<model>_varea.mgz`; `addCNNLabels`
   reads them as `h.altLabels.cnn_<model>`; `cmfMeridianWedges` takes
   `borders="cnn_<model>"`; `runAsymmetryComparison` adds them for NYU.
-- Extra NYU files downloaded for it (same approval, results/external):
+- Extra NYU files downloaded for it (same approval; now in
+  externalData/nyu_ds003787):
   `freesurfer/<s>/surf/{lh,rh}.{curv,sulc,thickness,sphere,area.mid}`,
   `mri/ribbon.mgz`.
 - Runner workarounds: feature images built in-process (macOS spawn
