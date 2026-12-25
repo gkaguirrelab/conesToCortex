@@ -59,8 +59,9 @@ Aims:
 - `retinotopicMaps/<TOME_30xx>/` (42 subjects) holds data the user had
   Claude download from Flywheel (group `tome`, project `tome`) at their
   request: bayesprf v0.2.5 outputs, plus `surf/` and `empiricalPRF/`
-  (the gear's inputs), `<s>_maps_cifti.zip` (32k forwardmodel fits) and
-  `surf32k/` (32k fs_LR surfaces). Downloading further Flywheel data into this folder
+  (the gear's inputs), `<s>_maps_cifti.zip` (32k forwardmodel fits),
+  `surf32k/` (32k fs_LR surfaces), and extra FreeSurfer files for the
+  CNNs (`surf/{lh,rh}.{thickness,area.mid,sphere}`, `mri/ribbon.mgz`). Downloading further Flywheel data into this folder
   is the one allowed write in TOME_c2cx, and only when the user asks.
   Flywheel access: Python SDK in a scratch venv, key in
   `~/.config/flywheel/user.json` (see HANDOFF "Cortical retinotopic

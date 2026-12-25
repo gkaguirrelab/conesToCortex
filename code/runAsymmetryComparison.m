@@ -51,10 +51,11 @@ function C = runAsymmetryComparison(options)
 %                           run).
 %   hcpTable              - Path to Benson's DROI_table.csv. Default in
 %                           results/external/benson2021_osf5gprz.
-%   cnn                   - Logical. Default true: for NYU, also use the
-%                           CNN labels of addCNNLabels as borders
-%                           ("cnn_anat", "cnn_func", "cnn_funcYup",
-%                           "cnn_fnyu") where their files exist.
+%   cnn                   - Logical. Default true: also use the CNN labels
+%                           of addCNNLabels as borders where their files
+%                           exist (NYU: "cnn_anat", "cnn_func",
+%                           "cnn_funcYup", "cnn_fnyu"; TOME, both meshes:
+%                           "cnn_anat", "cnn_func", "cnn_fnyu").
 %   save                  - Logical. Default true: writes
 %                           asymmetryComparison.mat and .csv in
 %                           cmfResultsDir("comparison").
@@ -101,7 +102,14 @@ for ds = intersect(["TOME", "TOME32k"], options.datasets, 'stable')
         f = retinoMapFeatures(subj);
         f.dataset = repmat(ds, height(f), 1);
         feats{end+1} = f; %#ok<AGROW>
-        for b = ["inferred", "fieldsign"]
+        tomeBorders = ["inferred", "fieldsign"];
+        if options.cnn
+            subj = addCNNLabels(subj, models=["anat", "func", "fnyu"]);
+            if isfield(subj.hemi, 'altLabels') && ~isempty(fieldnames(subj.hemi(1).altLabels))
+                tomeBorders = [tomeBorders, string(fieldnames(subj.hemi(1).altLabels))']; %#ok<AGROW>
+            end
+        end
+        for b = tomeBorders
             rows{end+1} = wedgeRows(subj, ds, b, 0, options.widths, eccEdges); %#ok<AGROW>
         end
     end

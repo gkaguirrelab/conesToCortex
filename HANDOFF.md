@@ -858,6 +858,62 @@ Consequences:
   - VMA is not fixed by any border source (see the NYU wedge VMA
     failure above).
 
+## CNN visual-area labels on TOME (2026-12-25)
+
+- Inputs downloaded from Flywheel at the user's request ("Run both CNNs
+  on TOME") into each `retinotopicMaps/<s>/`: `surf/{lh,rh}.{thickness,
+  area.mid,sphere}` and `mri/ribbon.mgz`, from the subject's own folder
+  `T1w/<s>/` of the hcp-struct zip (the zip also holds fsaverage and
+  EC_average copies with the same names: match the subject folder).
+  IDs and sizes in `retinotopicMaps/flywheel_freesurfer_extra_manifest.json`.
+- Runner: `code/python/run_visual_autolabel_tome.py` (NYU classes with a
+  TOME loader). pRF inputs from `empiricalPRF/` native maps: x = ecc
+  sin(angle), y = ecc cos(angle). Models: `anat`; `func` (HCP-trained, y
+  up as HCP); `fnyu` (NYU-retrained, y down as in its training).
+  Labels in `results/cmf/cnn/<s>/`. Reading the inputs from the Dropbox
+  folder ran at 8% CPU (51 min for one subject); copied to scratch, 6
+  workers took 35 min for 41 subjects.
+- `addCNNLabels` maps native labels to the 32k mesh (nearest native
+  midgray vertex after a translation fitted by nearest-point offsets;
+  median distance 0.48 mm, worst 1.01) and keeps only the largest V1
+  piece (`keepMainV1`, default true).
+- Detached V1 patches: `fnyu` on TOME in 53/84 hemispheres (29 over 50
+  mm², largest 824 mm²); on NYU in 12/86 (none over 50 mm²). `func` on
+  TOME 14/84, `anat` 3/84. The NYU model fragments on TOME: a sign of
+  imperfect transfer. Removing the patches barely changes the medians.
+- Flat maps (TOME_3002, 3007, 3020, 3028): the `fnyu` border follows the
+  polar-angle reversal smoothly, as a rater would; TOME_3020 lh had a
+  detached patch (now removed).
+- V1 Dice (native): inferred vs fnyu 0.93, vs func 0.82, vs anat 0.86;
+  func vs fnyu 0.84. CNN V1 is 4–6% smaller than inferred.
+- TOME V1 HVA / VMA (%), median, 1–7°:
+
+  | Mesh, borders | ±10° | ±20° | ±30° |
+  |---|---|---|---|
+  | native, inferred | 22 / −12 | 23 / −18 | 21 / −16 |
+  | native, CNN func | 35 / 19 | 43 / 17 | 38 / 2 |
+  | native, CNN fnyu | 60 / 19 | 53 / 17 | 48 / 9 |
+  | 32k, inferred | 37 / −22 | 43 / −28 | 40 / −14 |
+  | 32k, CNN func | 47 / 13 | 49 / −23 | 40 / −7 |
+  | 32k, CNN fnyu | 73 / −2 | 76 / −18 | 58 / −6 |
+  | HCP, hand-drawn | 73 / 104 | 57 / 47 | 47 / 22 |
+  | NYU, hand-drawn | 85 / −4 | 61 / 1 | 48 / 7 |
+
+- Per-subject HVA at ±20°: func vs fnyu r 0.59 (native), 0.56 (32k),
+  fnyu higher by 9–20 points; inferred vs fnyu r 0.22 (native), 0.49
+  (32k).
+- Reading:
+  - With CNN borders, TOME's group HVA reaches the published range
+    (32k fnyu 58–76%, HCP 47–73%). On NYU, fnyu ran about 7 points
+    above hand-drawn on held-out subjects, so some overshoot is
+    possible.
+  - The two CNNs agree only moderately subject by subject (r ≈ 0.6) and
+    differ by 10–20 points in level. Individual HVA from either is
+    uncertain without hand-drawn TOME labels to check against;
+    group-level conclusions are firmer than individual values.
+  - VMA stays near zero or negative on the 32k mesh; mildly positive
+    (~17%) on native with CNN borders. Not trustworthy either way.
+
 ## Open questions for the user
 
 - Aim 3: options for TOME asymmetries now are (a) run the HCP-trained

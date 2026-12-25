@@ -53,6 +53,10 @@ conds = {
     "TOME", "fieldsign", 0, [0.15 0.45 0.85], ':',  'TOME, field-sign borders'
     "TOME32k", "inferred",  0, [0.1 0.65 0.6], '--', 'TOME 32k mesh, inferred borders'
     "TOME32k", "fieldsign", 0, [0.1 0.65 0.6], ':',  'TOME 32k mesh, field-sign borders'
+    "TOME32k", "cnn_fnyu", 0, [0.95 0.55 0.1], '-',  'TOME 32k mesh, CNN retrained on NYU'
+    "TOME32k", "cnn_func", 0, [0.95 0.55 0.1], '--', 'TOME 32k mesh, CNN HCP-trained, pRF input'
+    "TOME",    "cnn_fnyu", 0, [0.75 0.4 0.05], '-',  'TOME native, CNN retrained on NYU'
+    "TOME",    "cnn_func", 0, [0.75 0.4 0.05], '--', 'TOME native, CNN HCP-trained, pRF input'
     };
 sm = unique(W.smoothing(W.smoothing > 0))';
 smCol = [0.95 0.6 0.75; 0.9 0.45 0.65; 0.75 0.3 0.55];
@@ -63,7 +67,7 @@ end
 pick = @(c) W.dataset == c{1} & W.borders == c{2} & W.smoothing == c{3};
 
 % ---------- asymmetry against wedge width ----------
-fig = figure('Visible', 'off', 'Position', [0 0 1400 560]);
+fig = figure('Visible', 'off', 'Position', [0 0 1700 760]);
 tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
 for idx = ["HVA", "VMA"]
     ax = nexttile(tl);
@@ -99,9 +103,9 @@ close(fig);
 
 % ---------- wedge areas ----------
 ws = unique(W.width)';
-fig = figure('Visible', 'off', 'Position', [0 0 1900 520]);
+fig = figure('Visible', 'off', 'Position', [0 0 2300 560]);
 tl = tiledlayout(fig, 1, numel(ws), 'TileSpacing', 'compact');
-base = conds(1:11, :);
+base = conds(1:15, :);
 for iw = 1:numel(ws)
     ax = nexttile(tl);
     M = nan(size(base, 1), 3);

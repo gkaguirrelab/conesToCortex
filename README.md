@@ -218,7 +218,10 @@ about 22% to about 40%. On NYU, V1–V3 labels from the Benson et al.
 (2025) CNNs (`code/python/run_visual_autolabel_nyu.py`, `addCNNLabels`)
 are compared with the hand-drawn ones: a CNN retrained on NYU labels
 reproduces the hand-drawn asymmetries; the HCP-trained one recovers
-about a third of the gap.
+about a third of the gap. Run on TOME
+(`code/python/run_visual_autolabel_tome.py`), the CNN borders raise the
+group HVA into the published range (32k mesh, NYU-retrained CNN: about
+58–76%), but the two CNNs agree only moderately subject by subject.
 Results in `results/cmf/comparison/`; findings in HANDOFF.
 
 `runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`
