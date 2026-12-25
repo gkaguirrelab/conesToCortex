@@ -919,13 +919,31 @@ Consequences:
 ## Open questions for the user
 
 - 2026-12-25: the user chose to hand-draw TOME borders and fine-tune the
-  CNN on them, after a rater is trained to NYU-level accuracy. Proposed
-  (awaiting go-ahead): a MATLAB flat-map drawing tool; NYU practice set
-  with feedback and the 9 CNN-held-out NYU subjects as a blind test set;
-  scoring by V1–V3 Dice, border distance (mm) and per-subject HVA
-  agreement with NYU drawn; NYU has one label set per subject, so the
-  pass mark comes from HCP inter-rater agreement (neuropythy hcp_lines,
-  not yet downloaded) and the fnyu CNN (V1 Dice 0.94 held out).
+  CNN on them, after a rater is trained to NYU-level accuracy. Built
+  (README "Hand-drawn borders"): drawBorders, drawNextBorders,
+  bordersToLabels, scoreDrawnBorders, borderTrainingSets,
+  drawnBordersDir; shared pieces occipitalFlatMap (from plotV1Border),
+  empiricalFieldSign (from estimateV1Border; output checked identical),
+  readFsCurv, loadDatasetSubject. Tested headless (build, save, reopen,
+  score); the interactive drawing itself has not been tried yet.
+  - Sets: practice = 34 NYU subjects (feedback after saving), test = the
+    9 subjects held out of fnyu training (no feedback), tome = 42.
+  - Scoring within 7 deg inferred eccentricity. Fake-rater check (NYU
+    labels scored against themselves) gives 1.00 / 0 mm / r 1. On the
+    test set fnyu scores V1 Dice 0.92, V2 0.82, V3 0.75, border
+    1.55 mm, HVA r 0.91, bias +7.3; inferred 0.83, 2.93 mm, r 0.71,
+    bias -24.5.
+  - Pass marks are provisional (V1 Dice >= 0.90, border <= 2 mm, HVA
+    r >= 0.8, |bias| <= 10 at ±20 deg), about fnyu's level. NYU has one
+    label set per subject, so there are no NYU inter-rater figures;
+    HCP multi-annotator labels (neuropythy hcp_lines) would give them
+    but are not downloaded (needs the user's OK). Fix the marks before
+    the test set is drawn.
+  - Drawings save to results/drawnBorders/<rater>/ (git-ignored, not
+    backed up) unless the preference conesToCortex/drawnBordersDir is
+    set; the user may want a backed-up folder.
+  - Still to build: export of drawn TOME labels to the CNN's training
+    format, and the fine-tuning run.
 
 - Aim 3 (pending the user's choice, asked 2026-12-25): both CNNs now
   run on TOME (section above) and bring group HVA into the published

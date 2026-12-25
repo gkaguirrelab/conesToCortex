@@ -83,6 +83,11 @@ Aims:
   Also there: Benson et al. 2025 CNN weights (`benson2025_osf_c49dv/`)
   and the extra NYU FreeSurfer files the CNNs need.
 
+- Hand-drawn borders (drawBorders) save to `drawnBordersDir()`:
+  `results/drawnBorders/<rater>/` unless the preference
+  `conesToCortex/drawnBordersDir` points elsewhere. They are hours of a
+  person's work: never move or delete them without asking.
+
 ## Prior code (reference only)
 
 `/Users/aguirre/Documents/MATLAB/projects/retinaTOMEAnalysis/code/coneDensity`

@@ -100,7 +100,6 @@ arguments
 end
 
 inf = h.inferred;
-emp = h.empirical;
 nV = numel(inf.varea);
 
 % Smoothing region: V1-V3 out a little beyond the domain, so that
@@ -108,43 +107,11 @@ nV = numel(inf.varea);
 region = ismember(inf.varea, [1 2 3]) & inf.eccen <= options.eccMax + 3;
 domain = ismember(inf.varea, [1 2]) & inf.eccen <= options.eccMax;
 
-F = h.faces(all(region(h.faces), 2), :);
-
-% 1. Face field sign and weight
-x = emp.x;
-y = emp.y;
-r2 = emp.r2;
-ok = isfinite(x) & isfinite(y) & isfinite(r2) & r2 >= options.r2Min;
-fOK = all(ok(F), 2);         % faces without data keep weight 0
-xa = x(F(:,1)); xb = x(F(:,2)); xc = x(F(:,3));
-ya = y(F(:,1)); yb = y(F(:,2)); yc = y(F(:,3));
-sArea = 0.5 * ((xb - xa) .* (yc - ya) - (xc - xa) .* (yb - ya));
-fSign = sign(sArea);
-fW = min(r2(F), [], 2);
-fW(~fOK | ~isfinite(fSign)) = 0;
-fSign(fW == 0) = 0;
-
-% Vertex sums of weighted face sign
-num = accumarray(F(:), repmat(fW .* fSign, 3, 1), [nV 1]);
-den = accumarray(F(:), repmat(fW, 3, 1), [nV 1]);
-
-% 2. Smoothing by repeated neighbour averaging (self included)
-E = unique(sort([F(:,[1 2]); F(:,[2 3]); F(:,[3 1])], 2), 'rows');
-edgeLength = mean(vecnorm(h.midgray(E(:,1),:) - h.midgray(E(:,2),:), 2, 2));
-inR = false(nV, 1);
-inR(F(:)) = true;
-A = sparse([E(:,1); E(:,2); find(inR)], [E(:,2); E(:,1); find(inR)], 1, nV, nV);
-deg = full(sum(A, 2));
-deg(deg == 0) = 1;
-S = spdiags(1 ./ deg, 0, nV, nV) * A;
-sigma = options.fwhm / sqrt(8 * log(2));
-nSteps = round(sigma^2 / (0.43 * edgeLength^2));
-for k = 1:nSteps
-    num = S * num;
-    den = S * den;
-end
-fs = num ./ den;
-fs(~inR | den <= 0) = NaN;
+[fs, fsInfo] = empiricalFieldSign(h, region, fwhm=options.fwhm, ...
+    r2Min=options.r2Min);
+E = fsInfo.E;
+edgeLength = fsInfo.edgeLength;
+nSteps = fsInfo.nSteps;
 
 % 3. Labels inside the domain
 G = graph(E(:,1), E(:,2), ...

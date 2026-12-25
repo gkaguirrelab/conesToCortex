@@ -92,6 +92,9 @@ results/    analysis outputs (git-ignored; layout from aoResultsDir)
   cmf/borders/          flat maps of inferred vs field-sign V1/V2 borders
   cmf/nyu/              the same analyses run on the NYU Retinotopy Dataset
   cmf/comparison/       TOME vs NYU vs HCP asymmetry comparison
+  drawnBorders/<rater>/ hand-drawn borders and scores (drawnBordersDir;
+                        the preference conesToCortex/drawnBordersDir
+                        can move it to a backed-up folder)
 CLAUDE.md   working notes for Claude Code
 HANDOFF.md  current state, decisions and next steps
 UPSTREAM_DATA_FIXES.md  problems found in the source data, as a to-do list
@@ -239,6 +242,42 @@ compares the group with published values (`publishedCMF`: Horton & Hoyt
 Polar angle: the maps use neuropythy's convention (0° = upper vertical
 meridian, +90° = right horizontal, ±180° = lower vertical). Analyses fold
 the two hemifields: 0 = UVM, 90 = HM, 180 = LVM.
+
+### Hand-drawn borders
+
+To fine-tune the CNN on TOME, a rater draws V1–V3 borders by hand, after
+training on NYU subjects until they score as well as the NYU-retrained
+CNN on a blind test set.
+
+```matlab
+setpref('conesToCortex', 'rater', 'GKA');   % once
+drawNextBorders("practice")   % NYU, feedback after each save
+S = scoreDrawnBorders("GKA", set="practice");
+drawNextBorders("test")       % 9 NYU subjects, no feedback
+S = scoreDrawnBorders("GKA");  % pass marks in S.pass
+drawNextBorders("tome")       % TOME subjects
+```
+
+- `drawBorders` shows one hemisphere's occipital flat map
+  (`occipitalFlatMap`; right hemispheres mirrored so the fovea is on the
+  left in both; dorsal up), with empirical polar angle, eccentricity,
+  field sign (`empiricalFieldSign`) or R² over the curvature, and
+  inferred iso-eccentricity lines (thick at 7°). No other borders are
+  shown while drawing.
+- The rater draws six lines from the fovea outward: V1/V2, V2/V3 and
+  the outer edge of V3, each dorsal and ventral. `bordersToLabels`
+  turns them into V1–V3 labels (the polygon between each pair of
+  lines).
+- Each hemisphere is saved as `drawnBordersDir(rater, dataset)/
+  <subject>_<hemi>.mat`. In practice mode the NYU borders and the Dice
+  overlap are shown after saving.
+- `scoreDrawnBorders` compares the rater's labels with the NYU drawn
+  labels within 7° (inferred eccentricity): V1–V3 Dice, V1/V2 border
+  distance (mm), and per-subject V1 wedge HVA (correlation and bias). It
+  scores the NYU-retrained CNN and the inferred labels the same way.
+  On the test set the CNN scores V1 Dice 0.92, border 1.55 mm, HVA r
+  0.91 and bias +7 (±20° wedges); the provisional pass marks are about
+  that level.
 
 ## Figures
 
