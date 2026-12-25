@@ -916,13 +916,25 @@ Consequences:
 
 ## Open questions for the user
 
-- Aim 3: options for TOME asymmetries now are (a) run the HCP-trained
-  CNN (`funcYup`-style, y up) on TOME (needs the FreeSurfer inputs for
-  TOME subjects and expect partial recovery), (b) hand-draw borders on
-  a subset of TOME subjects and fine-tune the CNN on them, or (c)
-  settle on eccentricity CMF for aim 4. The user also raised fitting
-  borders to Benson's asymmetries; agreed only as a sensitivity test
-  (it would build the answer into the measurement).
+- Aim 3 (pending the user's choice, asked 2026-12-25): both CNNs now
+  run on TOME (section above) and bring group HVA into the published
+  range, but they agree only moderately per subject. Options: (a)
+  hand-draw V1/V2 borders on 5–10 TOME subjects to check the CNNs and
+  fine-tune `fnyu` on TOME; (b) accept group-level asymmetry results
+  and use eccentricity CMF (not polar-angle asymmetry) for aim 4's
+  individual differences. The user also raised fitting borders to
+  Benson's asymmetries; agreed only as a sensitivity test (it would
+  build the answer into the measurement).
+- Re-fitting TOME pRFs without smoothing: recommended against for now
+  (smoothing raised HVA on NYU; HCP results were also smoothed); a 3–5
+  subject pilot from the unsmoothed hcp-func volume data is the option
+  if wanted.
+- Scratch state that may be gone after a restart: the Python env
+  (`valenv`; recreate per `code/python/run_visual_autolabel_nyu.py`
+  header), the visual-autolabel clone (commit d89fa8e), and the local
+  TOME input copy used for speed (`tome_stage`; any copy of
+  `retinotopicMaps/<s>/{surf,mri,empiricalPRF}` works). CNN outputs
+  are in `results/cmf/cnn` and `results/cmf/nyu/cnn`.
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).
