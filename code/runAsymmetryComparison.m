@@ -17,7 +17,8 @@ function C = runAsymmetryComparison(options)
 %           for HCP; inferred and field-sign borders.
 %     NYU   NYU Retinotopy Dataset (loadNYUSubject; Himmelberg et al.
 %           2021), 3T, bars, 12.4 deg; wedges from the inferred,
-%           field-sign and hand-drawn borders; and, with hand-drawn and
+%           field-sign, hand-drawn and (addCNNLabels) CNN-predicted
+%           borders (Benson et al. 2025); and, with hand-drawn and
 %           inferred borders, after smoothing the empirical pRF centres
 %           along the surface (smoothEmpiricalMap) by each FWHM in
 %           nyuSmoothing.
@@ -50,6 +51,10 @@ function C = runAsymmetryComparison(options)
 %                           run).
 %   hcpTable              - Path to Benson's DROI_table.csv. Default in
 %                           results/external/benson2021_osf5gprz.
+%   cnn                   - Logical. Default true: for NYU, also use the
+%                           CNN labels of addCNNLabels as borders
+%                           ("cnn_anat", "cnn_func", "cnn_funcYup",
+%                           "cnn_fnyu") where their files exist.
 %   save                  - Logical. Default true: writes
 %                           asymmetryComparison.mat and .csv in
 %                           cmfResultsDir("comparison").
@@ -76,6 +81,7 @@ arguments
         mfilename('fullpath'))), 'results', 'external', ...
         'benson2021_osf5gprz', 'DROI_table.csv')
     options.save (1,1) logical = true
+    options.cnn (1,1) logical = true
 end
 
 eccEdges = 1:7;
@@ -110,7 +116,15 @@ for s = nyuSubjects'
     f = retinoMapFeatures(subj);
     f.dataset = repmat("NYU", height(f), 1);
     feats{end+1} = f; %#ok<AGROW>
-    for b = ["inferred", "fieldsign", "drawn"]
+    nyuBorders = ["inferred", "fieldsign", "drawn"];
+    if options.cnn
+        % CNN labels (Benson et al. 2025), where they have been made
+        subj = addCNNLabels(subj);
+        if isfield(subj.hemi, 'altLabels')
+            nyuBorders = [nyuBorders, string(fieldnames(subj.hemi(1).altLabels))']; %#ok<AGROW>
+        end
+    end
+    for b = nyuBorders
         rows{end+1} = wedgeRows(subj, "NYU", b, 0, options.widths, eccEdges); %#ok<AGROW>
     end
     for fw = options.nyuSmoothing

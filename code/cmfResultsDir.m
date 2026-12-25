@@ -39,7 +39,7 @@ function folder = cmfResultsDir(part, dataset)
 %}
 
 arguments
-    part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned", "borders", "comparison"])}
+    part (1,1) string {mustBeMember(part, ["subjects", "group", "cleaned", "borders", "comparison", "cnn"])}
     dataset (1,1) string {mustBeMember(dataset, ["tome", "nyu", "tome32k"])} = "tome"
 end
 

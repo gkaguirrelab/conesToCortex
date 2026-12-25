@@ -795,13 +795,78 @@ Consequences:
   border are blends that rarely reach the meridian), which explains
   part of the weak native HVA. The rest is the automatic borders.
 
+## CNN visual-area labels tested on NYU (2026-12-24)
+
+- Tool: Benson, Song, Chen, Miyata, Takemura & Winawer (2025, bioRxiv
+  10.1101/2025.05.16.654503), U-Net CNNs trained on HCP 7T hand-drawn
+  V1–V3 labels (4 raters), bounded at 7°. The user first attributed
+  such tools to Mark Schira; no Schira CNN paper was found.
+- Code: `github.com/noahbenson/visual-autolabel` (commit d89fa8e),
+  cloned to the scratchpad; weights from OSF c49dv in
+  `results/external/benson2025_osf_c49dv/models/{anat,func,fnyu}_area`
+  (md5 checked). Runner: `code/python/run_visual_autolabel_nyu.py`
+  (the project's only Python; environment in its header). It writes
+  `results/cmf/nyu/cnn/<s>/{lh,rh}.<model>_varea.mgz`; `addCNNLabels`
+  reads them as `h.altLabels.cnn_<model>`; `cmfMeridianWedges` takes
+  `borders="cnn_<model>"`; `runAsymmetryComparison` adds them for NYU.
+- Extra NYU files downloaded for it (same approval, results/external):
+  `freesurfer/<s>/surf/{lh,rh}.{curv,sulc,thickness,sphere,area.mid}`,
+  `mri/ribbon.mgz`.
+- Runner workarounds: feature images built in-process (macOS spawn
+  pickled the subject and tried to load absent label files);
+  neuropythy's subject-folder check skipped (no label/ dir).
+- Models: `anat` (anatomy only), `func` (anatomy + pRF, HCP-trained),
+  `funcYup` (`func` with NYU's y flipped to point up), `fnyu` (`func`
+  retrained on 34 NYU subjects; held out: wlsubj116, 007, 104, 091,
+  094, 120, 046, 109, 019).
+- **The paper fed NYU's y as stored (vistasoft, y down) to the
+  HCP-trained pRF model** (`NYUImageCache.load_subject` uses x.mgz,
+  y.mgz directly). That model then finds almost no V1 (Dice 0.20, V1
+  area 0.25× drawn). With y flipped it works (Dice 0.86). This likely
+  explains the paper's "relatively poor" transfer to NYU. The same
+  loader's `prf_scaled_x/y` are set to scaled eccentricity, not x/y
+  (unused). Worth telling the authors.
+- V1 agreement with hand-drawn, median Dice (all 43 / 9 held out):
+  inferred 0.84/0.86, field-sign 0.84/0.85, anat 0.88/0.90, funcYup
+  0.86/0.86, fnyu 0.95/0.94. V1 area relative to drawn: inferred 1.25,
+  field-sign 1.18, anat 1.10, funcYup 0.89, fnyu 1.00.
+- NYU V1 HVA / VMA (%), median, 1–7°:
+
+  | Borders | ±10° | ±20° | ±30° |
+  |---|---|---|---|
+  | hand-drawn | 85 / −4 | 61 / 1 | 48 / 7 |
+  | inferred | 51 / 4 | 33 / 6 | 33 / 24 |
+  | CNN anat | 51 / −20 | 40 / −33 | 37 / −17 |
+  | CNN funcYup | 61 / −6 | 46 / 6 | 34 / 11 |
+  | CNN fnyu | 80 / −16 | 66 / −9 | 54 / 8 |
+
+- Per-subject HVA at ±20° against hand-drawn: fnyu r 0.92 (all), 0.91
+  on the 9 held out (median difference +7); funcYup r 0.79 (all), 0.31
+  held out, median −13; anat r 0.78, median −22; inferred r 0.71,
+  median −24.
+- Conclusions:
+  - A CNN trained on a dataset's own hand-drawn labels reproduces the
+    hand-drawn asymmetries, held-out subjects included. That supports
+    the theory that the TOME/automatic-border gap is about borders.
+  - The HCP-trained pRF model (usable on TOME without retraining)
+    recovers only about a third of the gap on NYU (46% vs 33% inferred
+    and 61% drawn at ±20°), with weak per-subject agreement on held-out
+    subjects. Applied to TOME it would probably raise HVA somewhat but
+    not to hand-drawn levels.
+  - The TOME equivalent of `fnyu` would need hand-drawn TOME labels
+    for fine-tuning (NYU used 34; fewer may do).
+  - VMA is not fixed by any border source (see the NYU wedge VMA
+    failure above).
+
 ## Open questions for the user
 
-- Aim 3: neither cleaning nor data-driven V1/V2 borders rescue the
-  wedge asymmetries. Remaining options: a sturdier wedge width (median
-  distance, or a wedge defined by distance alone), hand-drawn borders
-  (a drawing tool was offered), or settle on eccentricity CMF for
-  aim 4.
+- Aim 3: options for TOME asymmetries now are (a) run the HCP-trained
+  CNN (`funcYup`-style, y up) on TOME (needs the FreeSurfer inputs for
+  TOME subjects and expect partial recovery), (b) hand-draw borders on
+  a subset of TOME subjects and fine-tune the CNN on them, or (c)
+  settle on eccentricity CMF for aim 4. The user also raised fitting
+  borders to Benson's asymmetries; agreed only as a sensitivity test
+  (it would build the answer into the measurement).
 
 - Who are AO subjects 11002_OS, 11101_OD and 11102_OD? They are not in
   `TOME-AOSO_SubjectInfo.xlsx`, so they have no TOME ID (see below).

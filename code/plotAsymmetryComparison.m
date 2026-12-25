@@ -46,6 +46,9 @@ conds = {
     "NYU",  "drawn",     0, [0.85 0.2 0.6],   '-',  'NYU 3T, hand-drawn'
     "NYU",  "inferred",  0, [0.85 0.2 0.6],   '--', 'NYU, inferred borders'
     "NYU",  "fieldsign", 0, [0.85 0.2 0.6],   ':',  'NYU, field-sign borders'
+    "NYU",  "cnn_fnyu",  0, [0.55 0.1 0.75],  '-',  'NYU, CNN retrained on NYU (Benson 2025)'
+    "NYU",  "cnn_funcYup", 0, [0.55 0.1 0.75], '--', 'NYU, CNN HCP-trained, pRF input'
+    "NYU",  "cnn_anat",  0, [0.55 0.1 0.75],  ':',  'NYU, CNN HCP-trained, anatomy only'
     "TOME", "inferred",  0, [0.15 0.45 0.85], '--', 'TOME 3T, inferred borders'
     "TOME", "fieldsign", 0, [0.15 0.45 0.85], ':',  'TOME, field-sign borders'
     "TOME32k", "inferred",  0, [0.1 0.65 0.6], '--', 'TOME 32k mesh, inferred borders'
@@ -96,9 +99,9 @@ close(fig);
 
 % ---------- wedge areas ----------
 ws = unique(W.width)';
-fig = figure('Visible', 'off', 'Position', [0 0 1400 450]);
+fig = figure('Visible', 'off', 'Position', [0 0 1900 520]);
 tl = tiledlayout(fig, 1, numel(ws), 'TileSpacing', 'compact');
-base = conds(1:8, :);
+base = conds(1:11, :);
 for iw = 1:numel(ws)
     ax = nexttile(tl);
     M = nan(size(base, 1), 3);

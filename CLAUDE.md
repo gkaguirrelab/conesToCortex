@@ -78,6 +78,8 @@ Aims:
   tables) were downloaded at the user's request into the git-ignored
   `results/external/`; `nyuDataRoot()` points there. NYU conventions:
   vistasoft y points down; inferred angle unsigned (see HANDOFF).
+  Also there: Benson et al. 2025 CNN weights (`benson2025_osf_c49dv/`)
+  and the extra NYU FreeSurfer files the CNNs need.
 
 ## Prior code (reference only)
 
@@ -87,7 +89,9 @@ wholesale. New code is written here. See README "Prior code" for a summary.
 
 ## Code conventions
 
-- All code is MATLAB, in `code/`. Functions follow the header style of
+- All code is MATLAB, in `code/`, except `code/python/`, which runs
+  the Benson et al. 2025 CNNs (PyTorch); see HANDOFF "CNN visual-area
+  labels". Functions follow the header style of
   `/Users/aguirre/Documents/MATLAB/exampleHeader.m`: H1 line, Syntax,
   Description, Inputs, Optional key/value pairs, Outputs, Examples in a
   `%{ ... %}` block.

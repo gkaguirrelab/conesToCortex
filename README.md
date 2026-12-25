@@ -214,7 +214,11 @@ hand-drawn) and NYU maps smoothed on the surface
 (`smoothEmpiricalMap`); `retinoMapFeatures` summarises map properties.
 TOME is also run on the 32k fs_LR mesh where its pRFs were fitted
 (`loadTOME32kSubject`, dataset "tome32k"), which raises its HVA from
-about 22% to about 40%.
+about 22% to about 40%. On NYU, V1–V3 labels from the Benson et al.
+(2025) CNNs (`code/python/run_visual_autolabel_nyu.py`, `addCNNLabels`)
+are compared with the hand-drawn ones: a CNN retrained on NYU labels
+reproduces the hand-drawn asymmetries; the HCP-trained one recovers
+about a third of the gap.
 Results in `results/cmf/comparison/`; findings in HANDOFF.
 
 `runCMFAllSubjects` writes `results/cmf/subjects/<subject>.mat`
